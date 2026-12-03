@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Build and validate a comprehensive four-year course plan for the CB West Class of 2031.">
+  <title>Four-Year Planner | CB West</title>
+  <link rel="icon" href="assets/w-logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body data-planner-view="11">
+  <a class="skip-link" href="#planner">Skip to planner</a>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="CB West Four-Year Planner home">
+      <img src="assets/w-logo.png" alt="CB West W logo" width="46" height="46">
+      <span><strong>CB West</strong><small>Class of 2031 planner</small></span>
+    </a>
+    <nav aria-label="Planner navigation">
+      <a href="comprehensive-plan.html">Plan</a>
+      <a href="#requirements">Requirements</a>
+      <a href="#catalog">Courses</a>
+      <button class="nav-button" id="print-plan" type="button">Export PDF</button>
+    </nav>
+  </header>
+
+  <nav class="plan-pages" aria-label="Four-year planning pages">
+    <a href="grade-9.html" data-page-grade="9">Grade 9</a>
+    <a href="grade-10.html" data-page-grade="10">Grade 10</a>
+    <a href="grade-11.html" data-page-grade="11">Grade 11</a>
+    <a href="grade-12.html" data-page-grade="12">Grade 12</a>
+    <a href="comprehensive-plan.html" data-page-grade="all">Comprehensive plan</a>
+  </nav>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow" id="page-eyebrow">Comprehensive four-year planning</p>
+        <h1 id="page-title">Build a plan.<br><em>Know what it unlocks.</em></h1>
+        <p class="hero-lede" id="page-lede">Arrange all four years across blocks and marking periods. Every change checks grade eligibility, published prerequisites, schedule conflicts, and Class of 2031 graduation progress.</p>
+        <div class="hero-actions">
+          <a class="button button-gold" href="#planner" id="start-planning">Start planning <span>↓</span></a>
+          <button class="button button-ghost" id="load-starter" type="button">Load a starter plan</button>
+        </div>
+        <p class="source-note">Built from the verified 219-course 2027-2028 curriculum database. Course requests remain subject to enrollment, staffing, and the master schedule.</p>
+      </div>
+      <div class="hero-status" aria-label="Planner capabilities">
+        <div class="status-top"><span>Planner engine</span><b>v0.9.0 interface</b></div>
+        <strong class="hero-number">3</strong>
+        <h2>checks, one decision</h2>
+        <div class="hero-rule"></div>
+        <ul>
+          <li><span>01</span><div><b>Eligibility</b><small>Grades, prerequisites, approvals</small></div></li>
+          <li><span>02</span><div><b>Placement</b><small>Blocks, MPs, daily and A/B cycles</small></div></li>
+          <li><span>03</span><div><b>Graduation</b><small>27.25 credits, annual core, Act 158</small></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="control-strip" aria-label="Student planning profile">
+      <div class="control-intro"><p class="eyebrow">Planning profile</p><h2>Set the context once.</h2></div>
+      <label><span>Diploma track</span><select id="track-select"><option value="standard">Standard diploma</option><option value="mbit">MBIT / diploma</option></select></label>
+      <label><span>Evaluation</span><select id="mode-select"><option value="projected">Projected / on track</option><option value="earned">Earned / graduation ready</option></select></label>
+      <label><span>Starting mathematics</span><select id="starting-math"><option value="">No prior course entered</option><option value="2825">Academic Math 8</option><option value="2915">Accelerated Algebra 1</option><option value="2800">Advanced Geometry</option></select></label>
+      <label><span>Documented grade</span><select id="starting-grade"><option>A</option><option>A-</option><option selected>B</option><option>B-</option><option>C</option></select></label>
+    </section>
+
+    <section class="planner-shell" id="planner">
+      <aside class="catalog-panel" id="catalog">
+        <div class="panel-heading">
+          <p class="eyebrow">Course library</p>
+          <h2>Find the next course.</h2>
+          <p><span id="catalog-count">219</span> verified courses across 15 departments.</p>
+        </div>
+        <div class="search-field"><span aria-hidden="true"></span><input id="course-search" type="search" aria-label="Search courses" placeholder="Search title or course code" autocomplete="off"><kbd>⌘ K</kbd></div>
+        <div class="filter-grid">
+          <label><span>Department</span><select id="department-filter"><option value="all">All departments</option></select></label>
+          <label><span>Grade</span><select id="grade-filter"><option value="all">All grades</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option></select></label>
+          <label class="pathway-filter-wrap"><span>Pathway view</span><select id="pathway-filter"><option value="recommended">Recommended next</option><option value="eligible">Eligible now</option><option value="all">All grade courses</option></select></label>
+        </div>
+        <p class="catalog-guidance" id="catalog-guidance">Choose a grade page to see a focused set of next-step courses.</p>
+        <div class="course-results" id="course-results" aria-live="polite"></div>
+      </aside>
+
+      <section class="schedule-panel" aria-label="Four-year course plan">
+        <div class="schedule-toolbar">
+          <div><p class="eyebrow">Four-year schedule</p><h2>Your proposed plan</h2><p id="plan-summary">No courses placed yet.</p></div>
+          <div class="toolbar-actions">
+            <button type="button" id="saved-plans">My plans</button>
+            <button type="button" id="share-plan">Share</button>
+            <button type="button" id="export-plan">Export PDF</button>
+            <label class="file-button">Restore backup<input id="import-plan" type="file" accept="application/json"></label>
+            <button type="button" id="clear-plan">Clear</button>
+          </div>
+        </div>
+        <div class="schedule-legend" aria-label="Schedule legend">
+          <span><i class="legend-daily"></i>Daily</span><span><i class="legend-ab"></i>A/B</span><span><i class="legend-off"></i>Off-grid</span><span><b>MP</b> Marking period</span>
+        </div>
+        <div class="year-board" id="year-board"></div>
+        <section class="off-grid-panel" id="off-grid-panel" hidden><div><p class="eyebrow">Beyond the block grid</p><h3>Off-grid experiences</h3></div><div id="off-grid-list"></div></section>
+      </section>
+    </section>
+
+    <section class="dashboard" id="requirements">
+      <div class="dashboard-heading">
+        <div><p class="eyebrow">Live graduation audit</p><h2>One dashboard, every requirement.</h2></div>
+        <div class="outcome-chip" id="outcome-chip"><span></span><b>Loading…</b></div>
+      </div>
+      <div class="dashboard-grid">
+        <article class="credit-overview">
+          <div class="credit-lockup"><strong id="credit-total">0</strong><span>of <b>27.25</b><small>projected credits</small></span></div>
+          <div class="progress-track" role="progressbar" aria-label="Total graduation credits" aria-valuemin="0" aria-valuemax="27.25" aria-valuenow="0"><i id="credit-progress"></i></div>
+          <p id="credit-caption">Add courses to begin the audit.</p>
+          <div class="condition-grid">
+            <label><input id="sp9" type="checkbox"><span><b>SP9</b><small>.25 credit</small></span></label>
+            <label><input id="sp11" type="checkbox"><span><b>SP11</b><small>.25 credit</small></span></label>
+            <label><input id="act158" type="checkbox"><span><b>Act 158</b><small>On track</small></span></label>
+            <label id="mbit-confirm-wrap" hidden><input id="mbit-confirm" type="checkbox"><span><b>MBIT</b><small>Continuous participation</small></span></label>
+          </div>
+        </article>
+        <article class="requirements-card"><div class="card-heading"><h3>Credit distribution</h3><span id="requirement-met-count">0 / 11 met</span></div><div id="requirement-list" class="requirement-list"></div></article>
+        <article class="issues-card"><div class="card-heading"><h3>Plan guidance</h3><span id="issue-count">0 items</span></div><div id="issue-list" class="issue-list"></div></article>
+      </div>
+    </section>
+
+    <section class="source-band">
+      <div><p class="eyebrow">Source-grounded planning</p><h2>Verified rules, visible boundaries.</h2></div>
+      <p>The interface applies the integrated placement, prerequisite, and graduation engines. It does not invent teacher, counselor, committee, principal, transfer-credit, or IEP approvals. A valid plan is planning guidance—not a section guarantee.</p>
+      <a href="documents/Program-of-Studies-2027-2028.pdf" target="_blank" rel="noopener">Open Program of Studies <span>↗</span></a>
+    </section>
+    <section class="pdf-sheet" id="pdf-sheet" aria-hidden="true"></section>
+  </main>
+
+  <dialog id="course-dialog" class="course-dialog" aria-labelledby="dialog-title">
+    <form method="dialog" class="dialog-shell">
+      <button class="dialog-close" value="cancel" aria-label="Close course dialog">×</button>
+      <div class="dialog-course-head"><span id="dialog-code"></span><p class="eyebrow" id="dialog-department"></p><h2 id="dialog-title"></h2><p id="dialog-meta"></p></div>
+      <div class="dialog-columns">
+        <div class="course-detail-copy"><h3>Course description</h3><p id="dialog-description"></p><h3>Published prerequisite</h3><p id="dialog-prerequisite"></p><div class="course-boundary" id="dialog-boundary"></div></div>
+        <div class="placement-form">
+          <p class="eyebrow">Add to plan</p>
+          <label><span>Grade</span><select id="placement-grade"></select></label>
+          <label id="block-wrap"><span>Block</span><select id="placement-block"><option value="1">Block 1</option><option value="2">Block 2</option><option value="3">Block 3</option><option value="4">Block 4</option></select></label>
+          <label id="variant-wrap"><span>Timing</span><select id="placement-variant"></select></label>
+          <label id="cycle-wrap" hidden><span>A/B cycle</span><select id="placement-cycle"><option value="A">A days</option><option value="B">B days</option></select></label>
+          <label><span>Expected / final grade</span><select id="placement-expected"><option>A</option><option>A-</option><option selected>B</option><option>B-</option><option>C+</option><option>C</option></select></label>
+          <button class="button button-gold" id="confirm-placement" value="default" type="button">Add course</button>
+          <button class="remove-course-button" id="remove-course-dialog" type="button" hidden>Remove this course</button>
+          <p class="form-help">The engine checks eligibility and conflicts before changing the plan.</p>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="message-dialog" class="message-dialog"><div><span id="message-icon">!</span><p class="eyebrow">Planner response</p><h2 id="message-title"></h2><div id="message-body"></div><button class="button button-gold" type="button" id="message-close">Return to plan</button></div></dialog>
+  <dialog id="saved-plans-dialog" class="saved-plans-dialog" aria-labelledby="saved-plans-title">
+    <div class="saved-plans-shell">
+      <button class="dialog-close" type="button" id="saved-plans-close" aria-label="Close saved plans">×</button>
+      <p class="eyebrow">Continue planning later</p>
+      <h2 id="saved-plans-title">My saved plans</h2>
+      <p class="saved-plans-intro">Named plans stay in this browser. The current plan also saves automatically as you work.</p>
+      <form id="save-plan-form" class="save-plan-form">
+        <label><span>Plan name</span><input id="plan-name" maxlength="60" placeholder="My four-year plan" required></label>
+        <button class="button button-gold" type="submit">Save current plan</button>
+      </form>
+      <div id="saved-plan-list" class="saved-plan-list"></div>
+      <p class="saved-plans-note">Use Share for a portable link or Restore backup for a previously downloaded planner snapshot.</p>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v0.9.0</p></footer>
+</body>
+</html>

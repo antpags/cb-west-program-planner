@@ -1,19 +1,23 @@
 import { createComprehensivePlanner } from './engine/comprehensive-planner.mjs';
 import { loadCatalog } from './engine/catalog-adapter.mjs';
 import { placementVariants, isAvailableAtWest, isOffGridCourse, parseEligibleGrades } from './engine/placement-engine.mjs';
+import { assessPrerequisite, buildStudentContext } from './engine/integrated-planner.mjs';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const STORAGE_KEY = 'cbwest-comprehensive-planner-v0.8';
+const SAVED_PLANS_KEY = 'cbwest-comprehensive-planner-saved-v1';
 const SHARE_VERSION = 1;
+const ACTIVE_VIEW = document.body.dataset.plannerView || 'all';
+const ACTIVE_GRADE = ACTIVE_VIEW === 'all' ? null : Number(ACTIVE_VIEW);
 const state = { catalog: null, requirements: null, planner: null, editingId: null, activeCourse: null, profile: defaultProfile() };
 
 function defaultProfile() {
   return {
     diplomaTrack: 'standard', evaluationMode: 'projected', startingMath: '', startingGrade: 'B',
-    sp9: false, sp11: false, act158: false, mbitContinuous: false,
+    sp9: false, sp11: false, act158: false, mbitContinuous: false, planName: 'My four-year plan',
   };
 }
 
@@ -95,23 +99,94 @@ function populateDepartments() {
   $('#department-filter').insertAdjacentHTML('beforeend', departments.map(department => `<option value="${esc(department)}">${esc(department)}</option>`).join(''));
 }
 
+function configurePage() {
+  $$('[data-page-grade]').forEach(link => {
+    const active = String(link.dataset.pageGrade) === String(ACTIVE_GRADE ?? 'all');
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+  });
+  if (!ACTIVE_GRADE) {
+    $('#pathway-filter').value = 'all';
+    return;
+  }
+  document.title = `Grade ${ACTIVE_GRADE} Planner | CB West`;
+  $('#page-eyebrow').textContent = `Grade ${ACTIVE_GRADE} planning page`;
+  $('#page-title').innerHTML = `Plan Grade ${ACTIVE_GRADE}.<br><em>See the next step.</em>`;
+  $('#page-lede').textContent = `Focus on Grade ${ACTIVE_GRADE} while the planner uses earlier choices to surface eligible continuations and keeps the complete four-year graduation audit in view.`;
+  $('.panel-heading h2').textContent = `Choose Grade ${ACTIVE_GRADE} courses.`;
+  $('.schedule-toolbar h2').textContent = `Your Grade ${ACTIVE_GRADE} plan`;
+  $('#grade-filter').value = String(ACTIVE_GRADE);
+  $('#grade-filter').disabled = true;
+  $('#pathway-filter').value = 'recommended';
+}
+
+function prerequisiteCodes(course) {
+  return String(course.prerequisite_course_codes || '').split(',').map(code => code.trim()).filter(Boolean);
+}
+
+function pathwayStatus(course, grade) {
+  if (!grade) return { eligible: true, recommended: true, score: 0, label: 'Explore' };
+  const snapshot = state.planner.snapshot();
+  const records = [...snapshot.plan.placements, ...snapshot.plan.offGrid];
+  const alreadyPlanned = records.some(record => String(record.courseCode) === String(course.course_number));
+  if (alreadyPlanned) return { eligible: false, recommended: false, score: -100, label: 'Already planned' };
+  const candidate = isOffGridCourse(course)
+    ? { grade, format: 'off-grid', periods: [4] }
+    : { grade, format: 'daily', periods: [4] };
+  const student = buildStudentContext(snapshot.plan, state.catalog, academicRecord(), candidate);
+  const prerequisite = assessPrerequisite(course, student);
+  const earlier = records.filter(record => Number(record.grade) < grade || (Number(record.grade) === grade && Math.max(...(record.periods || [0])) < 4));
+  const earlierCodes = new Set(earlier.map(record => String(record.courseCode)));
+  const earlierDepartments = new Set(earlier.map(record => courseByCode(record.courseCode)?.department).filter(Boolean));
+  if (state.profile.startingMath) {
+    earlierCodes.add(String(state.profile.startingMath));
+    earlierDepartments.add('Mathematics');
+  }
+  const directContinuation = prerequisiteCodes(course).some(code => earlierCodes.has(code));
+  const departmentContinuation = earlierDepartments.has(course.department);
+  const category = String(course.graduation_requirement_category || '').toLowerCase();
+  const gradeRequirement = (grade === 9 && /navigate 9/.test(category)) || /english requirement|social studies requirement/.test(category);
+  const noPublishedPrerequisite = course.prerequisite_rule?.conversion_status === 'no_published_prerequisite';
+  const eligible = prerequisite.eligible === true;
+  const score = (directContinuation ? 60 : 0) + (departmentContinuation ? 24 : 0) + (gradeRequirement ? 18 : 0) + (noPublishedPrerequisite ? 4 : 0);
+  const recommended = eligible && (directContinuation || departmentContinuation || gradeRequirement || (grade === 9 && noPublishedPrerequisite));
+  let label = eligible ? (directContinuation ? 'Recommended next' : departmentContinuation ? 'Continue this path' : 'Eligible now') : 'Prerequisite needed';
+  if (prerequisite.status === 'approval_required' || prerequisite.missing?.some(item => ['approval', 'recommendation', 'audition', 'application', 'interview'].includes(item.category))) label = 'Approval needed';
+  return { eligible, recommended, score, label, prerequisite };
+}
+
 function renderCatalog() {
   const query = $('#course-search').value.trim().toLowerCase();
   const department = $('#department-filter').value;
-  const grade = $('#grade-filter').value;
-  const matching = state.catalog.courses.filter(course => {
+  const grade = ACTIVE_GRADE ? String(ACTIVE_GRADE) : $('#grade-filter').value;
+  const targetGrade = grade === 'all' ? null : Number(grade);
+  const pathway = $('#pathway-filter').value;
+  let matching = state.catalog.courses.map(course => ({ course, path: pathwayStatus(course, targetGrade) })).filter(({ course, path }) => {
     if (department !== 'all' && course.department !== department) return false;
     if (grade !== 'all' && !eligibleGrades(course).includes(Number(grade))) return false;
     const haystack = `${course.course_number} ${course.course_name} ${course.department}`.toLowerCase();
-    return !query || haystack.includes(query);
+    if (query && !haystack.includes(query)) return false;
+    if (!query && pathway === 'recommended' && !path.recommended) return false;
+    if (!query && pathway === 'eligible' && !path.eligible) return false;
+    return true;
   });
+  matching.sort((a, b) => b.path.score - a.path.score || a.course.department.localeCompare(b.course.department) || a.course.course_name.localeCompare(b.course.course_name));
   $('#catalog-count').textContent = matching.length;
-  const visible = matching.slice(0, 120);
-  $('#course-results').innerHTML = visible.length ? visible.map(course => `
-    <button class="course-card" type="button" data-course="${esc(course.course_number)}">
-      <div><small>${esc(course.department)}${isAvailableAtWest(course) ? '' : ' · NOT AVAILABLE AT WEST'}</small><strong>${esc(course.course_name)}</strong><p>#${esc(course.course_number)} · ${esc(course.duration_label)} · ${fmt(course.credits)} credit${Number(course.credits) === 1 ? '' : 's'}</p></div>
+  const maxVisible = pathway === 'recommended' && !query ? 36 : 120;
+  const visible = matching.slice(0, maxVisible);
+  $('#course-results').innerHTML = visible.length ? visible.map(({ course, path }) => `
+    <button class="course-card ${path.eligible ? '' : 'course-card-blocked'}" type="button" data-course="${esc(course.course_number)}">
+      <div><small>${esc(course.department)}${isAvailableAtWest(course) ? '' : ' · NOT AVAILABLE AT WEST'}</small><strong>${esc(course.course_name)}</strong><p>#${esc(course.course_number)} · ${esc(course.duration_label)} · ${fmt(course.credits)} credit${Number(course.credits) === 1 ? '' : 's'}</p><em>${esc(path.label)}</em></div>
       <span>${esc(course.eligible_grades)}</span>
     </button>`).join('') + (matching.length > visible.length ? `<p class="course-empty">Showing the first ${visible.length} results. Refine the search to narrow ${matching.length} matches.</p>` : '') : '<div class="course-empty">No courses match those filters.</div>';
+  const gradeText = targetGrade ? `Grade ${targetGrade}` : 'all four grades';
+  $('#catalog-guidance').textContent = query
+    ? `Search results across ${gradeText}; prerequisite checks still run before placement.`
+    : pathway === 'recommended'
+      ? `Focused next steps for ${gradeText}, based on earlier planned courses and published prerequisites.`
+      : pathway === 'eligible'
+        ? `Courses currently eligible for ${gradeText}; placement and conflicts are checked when added.`
+        : `Complete course access for ${gradeText}, including choices that still need prerequisites or approval.`;
 }
 
 function variantLabel(variant) {
@@ -156,7 +231,8 @@ function openCourseDialog(course, record = null) {
   $('#dialog-boundary').textContent = course.section_guarantee_note || 'Course availability depends on student requests, staffing, scheduling, and published campus restrictions.';
   const grades = eligibleGrades(course);
   $('#placement-grade').innerHTML = grades.map(grade => `<option value="${grade}">Grade ${grade}</option>`).join('');
-  $('#placement-grade').value = String(record?.grade || grades[0]);
+  const preferredGrade = record?.grade || (ACTIVE_GRADE && grades.includes(ACTIVE_GRADE) ? ACTIVE_GRADE : grades[0]);
+  $('#placement-grade').value = String(preferredGrade);
   $('#placement-block').value = String(record?.block || 1);
   $('#placement-cycle').value = record?.cycles?.[0] || 'A';
   $('#placement-expected').value = typeof record?.expectedGrade === 'string' ? record.expectedGrade : 'B';
@@ -234,17 +310,19 @@ function scheduleGrid(year, records) {
 function renderSchedule() {
   const snapshot = state.planner.snapshot();
   const placements = snapshot.plan.placements;
-  $('#year-board').innerHTML = [9, 10, 11, 12].map(grade => {
+  const visibleGrades = ACTIVE_GRADE ? [ACTIVE_GRADE] : [9, 10, 11, 12];
+  $('#year-board').innerHTML = visibleGrades.map(grade => {
     const records = placements.filter(record => record.grade === grade).sort((a, b) => a.block - b.block || Math.min(...a.periods) - Math.min(...b.periods));
     const credits = records.reduce((sum, record) => sum + courseCredits(record), 0);
     return `<section class="year-card"><header class="year-head"><div><span>Year ${grade - 8}</span><h3>Grade ${grade}</h3></div><small>${records.length} course${records.length === 1 ? '' : 's'} · ${fmt(credits)} scheduled credits</small></header>${scheduleGrid(grade, records)}</section>`;
   }).join('');
-  const offGrid = snapshot.plan.offGrid;
+  const offGrid = ACTIVE_GRADE ? snapshot.plan.offGrid.filter(record => Number(record.grade) === ACTIVE_GRADE) : snapshot.plan.offGrid;
   $('#off-grid-panel').hidden = !offGrid.length;
   $('#off-grid-list').innerHTML = offGrid.map(record => `<div class="off-grid-item"><div><strong>${esc(record.courseName)}</strong><br><span>Grade ${record.grade} · confirmation required before planned credit counts</span></div><button type="button" data-remove-record="${esc(record.id)}">Remove</button></div>`).join('');
-  const totalRecords = placements.length + offGrid.length;
-  const scheduled = [...placements, ...offGrid].reduce((sum, record) => sum + courseCredits(record), 0);
-  $('#plan-summary').textContent = totalRecords ? `${totalRecords} course${totalRecords === 1 ? '' : 's'} · ${fmt(scheduled)} catalog credits placed.` : 'No courses placed yet.';
+  const summaryPlacements = ACTIVE_GRADE ? placements.filter(record => Number(record.grade) === ACTIVE_GRADE) : placements;
+  const totalRecords = summaryPlacements.length + offGrid.length;
+  const scheduled = [...summaryPlacements, ...offGrid].reduce((sum, record) => sum + courseCredits(record), 0);
+  $('#plan-summary').textContent = totalRecords ? `${totalRecords} course${totalRecords === 1 ? '' : 's'} · ${fmt(scheduled)} catalog credits placed${ACTIVE_GRADE ? ` in Grade ${ACTIVE_GRADE}` : ''}.` : `No courses placed${ACTIVE_GRADE ? ` in Grade ${ACTIVE_GRADE}` : ''} yet.`;
 }
 
 function issueTitle(code) { return String(code || 'PLAN GUIDANCE').replaceAll('_', ' '); }
@@ -315,7 +393,7 @@ function toast(message) {
 
 function safeExport() {
   const snapshot = state.planner.snapshot();
-  return { schemaVersion: '0.8.1', shareVersion: SHARE_VERSION, savedAt: new Date().toISOString(), profile: { ...state.profile }, plan: snapshot.plan, evaluation: state.planner.evaluate() };
+  return { schemaVersion: '0.9.0', shareVersion: SHARE_VERSION, savedAt: new Date().toISOString(), profile: { ...state.profile }, plan: snapshot.plan, evaluation: state.planner.evaluate() };
 }
 function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile: state.profile, plan: state.planner.snapshot().plan })); } catch {} }
 function restore() {
@@ -346,9 +424,84 @@ async function sharePlan() {
   try { await navigator.clipboard.writeText(url.toString()); toast('Shareable plan link copied.'); }
   catch { window.prompt('Copy this plan link:', url.toString()); }
 }
-function downloadExport() {
-  const blob = new Blob([JSON.stringify(safeExport(), null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'CB-West-Class-of-2031-Four-Year-Plan.json'; anchor.click(); URL.revokeObjectURL(url); toast('Plan export downloaded.');
+
+function savedPlans() {
+  try {
+    const rows = JSON.parse(localStorage.getItem(SAVED_PLANS_KEY) || '[]');
+    return Array.isArray(rows) ? rows.filter(row => row && validPlan(row.plan)) : [];
+  } catch { return []; }
+}
+function writeSavedPlans(rows) { localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(rows.slice(0, 20))); }
+function renderSavedPlans() {
+  const rows = savedPlans();
+  $('#plan-name').value = state.profile.planName || 'My four-year plan';
+  $('#saved-plan-list').innerHTML = rows.length ? rows.map(row => `
+    <article class="saved-plan-row">
+      <div><strong>${esc(row.name)}</strong><span>Updated ${esc(new Date(row.updatedAt).toLocaleString())}</span></div>
+      <div><button type="button" data-load-plan="${esc(row.id)}">Open</button><button type="button" data-delete-plan="${esc(row.id)}">Delete</button></div>
+    </article>`).join('') : '<p class="saved-plan-empty">No named plans saved in this browser yet.</p>';
+}
+function openSavedPlans() { renderSavedPlans(); $('#saved-plans-dialog').showModal(); }
+function saveNamedPlan(name) {
+  const trimmed = String(name || '').trim().slice(0, 60);
+  if (!trimmed) return;
+  const rows = savedPlans();
+  const existing = rows.find(row => row.name.toLowerCase() === trimmed.toLowerCase());
+  const saved = { id: existing?.id || (crypto.randomUUID?.() || String(Date.now())), name: trimmed, updatedAt: new Date().toISOString(), profile: { ...state.profile, planName: trimmed }, plan: state.planner.snapshot().plan };
+  state.profile.planName = trimmed;
+  const next = [saved, ...rows.filter(row => row.id !== saved.id)];
+  writeSavedPlans(next); persist(); renderSavedPlans(); toast(`“${trimmed}” saved.`);
+}
+function loadNamedPlan(id) {
+  const row = savedPlans().find(item => item.id === id);
+  if (!row) return;
+  state.profile = { ...defaultProfile(), ...(row.profile || {}), planName: row.name };
+  createPlanner(row.plan); persist(); renderAll(); $('#saved-plans-dialog').close(); toast(`“${row.name}” opened.`);
+}
+function deleteNamedPlan(id) {
+  const row = savedPlans().find(item => item.id === id);
+  if (!row || !confirm(`Delete the saved plan “${row.name}”?`)) return;
+  writeSavedPlans(savedPlans().filter(item => item.id !== id)); renderSavedPlans(); toast('Saved plan deleted.');
+}
+
+function printTiming(record) {
+  if (record.format === 'off-grid' || record.block == null) return 'Off-grid';
+  const periods = (record.periods || []).map(mp => `MP${mp}`).join('-');
+  return `Block ${record.block}, ${periods}${record.format === 'ab' ? `, ${record.cycles?.[0] || 'A'} days` : ''}`;
+}
+function buildPdfSheet() {
+  const snapshot = state.planner.snapshot();
+  const evaluation = state.planner.evaluate();
+  const all = [...snapshot.plan.placements, ...snapshot.plan.offGrid];
+  const categories = evaluation.graduation.credits.categories;
+  const guidance = [
+    ...evaluation.coursePlan.results.filter(result => !result.ok).flatMap(result => result.errors || []),
+    ...evaluation.graduation.issues.map(item => item.message),
+  ];
+  const gradePages = [9, 10, 11, 12].map(grade => {
+    const rows = all.filter(record => Number(record.grade) === grade).sort((a, b) => (a.block || 9) - (b.block || 9) || Math.min(...(a.periods || [9])) - Math.min(...(b.periods || [9])));
+    const credits = rows.reduce((sum, record) => sum + courseCredits(record), 0);
+    return `<section class="pdf-page pdf-grade-page"><header><span>Class of 2031 four-year plan</span><b>Grade ${grade}</b></header><h2>Grade ${grade} course plan</h2><p class="pdf-page-meta">${rows.length} course${rows.length === 1 ? '' : 's'} · ${fmt(credits)} planned catalog credits</p>${rows.length ? `<table><thead><tr><th>Course</th><th>Code</th><th>Placement</th><th>Credit</th></tr></thead><tbody>${rows.map(record => { const course = courseByCode(record.courseCode); return `<tr><td><strong>${esc(course?.course_name || record.courseName)}</strong><small>${esc(course?.department || '')}</small></td><td>${esc(record.courseCode)}</td><td>${esc(printTiming(record))}</td><td>${fmt(courseCredits(record))}</td></tr>`; }).join('')}</tbody></table>` : '<div class="pdf-empty">No courses have been planned for this grade yet.</div>'}<footer>Planning guidance only - section availability and final scheduling are not guaranteed.</footer></section>`;
+  }).join('');
+  const total = evaluation.graduation.credits.totalCounted;
+  const required = evaluation.graduation.credits.totalRequired;
+  const generated = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date());
+  $('#pdf-sheet').innerHTML = `
+    <section class="pdf-page pdf-cover">
+      <img src="assets/w-logo.png" alt=""><p class="pdf-kicker">CB West · Class of 2031</p><h1>${esc(state.profile.planName || 'My four-year plan')}</h1><p>A student-friendly summary of planned courses, credit progress, and graduation checks.</p>
+      <div class="pdf-cover-stats"><div><strong>${fmt(total)}</strong><span>of ${fmt(required)} credits</span></div><div><strong>${all.length}</strong><span>planned courses</span></div><div><strong>${esc(evaluation.overallOutcome.replaceAll('_', ' '))}</strong><span>current audit</span></div></div>
+      <dl><div><dt>Diploma track</dt><dd>${state.profile.diplomaTrack === 'mbit' ? 'MBIT / diploma' : 'Standard diploma'}</dd></div><div><dt>Evaluation</dt><dd>${state.profile.evaluationMode === 'earned' ? 'Earned / graduation ready' : 'Projected / on track'}</dd></div><div><dt>Generated</dt><dd>${esc(generated)}</dd></div></dl>
+      <p class="pdf-disclaimer">This unofficial planning document applies the verified 2027-2028 curriculum rules. Review the plan with a school counselor. Course requests remain subject to prerequisites, approvals, enrollment, staffing, and the master schedule.</p>
+    </section>
+    ${gradePages}
+    <section class="pdf-page pdf-audit-page"><header><span>Class of 2031 four-year plan</span><b>Graduation audit</b></header><h2>Credit and requirement summary</h2><div class="pdf-audit-total"><strong>${fmt(total)}</strong><span>of ${fmt(required)} projected credits</span></div><table><thead><tr><th>Requirement</th><th>Counted</th><th>Required</th><th>Status</th></tr></thead><tbody>${categories.map(row => `<tr><td>${esc(row.category)}</td><td>${fmt(row.counted)}</td><td>${fmt(row.required)}</td><td>${row.remaining <= 0 ? 'Met' : `${fmt(row.remaining)} remaining`}</td></tr>`).join('')}</tbody></table><div class="pdf-conditions"><span>SP9: ${state.profile.sp9 ? 'planned' : 'not marked'}</span><span>SP11: ${state.profile.sp11 ? 'planned' : 'not marked'}</span><span>Act 158: ${state.profile.act158 ? 'on track' : 'not marked'}</span></div>${guidance.length ? `<h3>Plan guidance</h3><ul>${guidance.slice(0, 8).map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '<p class="pdf-good">No plan issues remain in the current evaluation.</p>'}<footer>Review category details and administrative conditions with a school counselor.</footer></section>`;
+  return $('#pdf-sheet').innerHTML;
+}
+function exportPdf() {
+  buildPdfSheet();
+  document.body.classList.add('printing-plan');
+  requestAnimationFrame(() => window.print());
+  toast('Choose “Save as PDF” in the print window.');
 }
 async function importPlan(file) {
   try {
@@ -389,6 +542,7 @@ function bindEvents() {
   $('#course-search').addEventListener('input', renderCatalog);
   $('#department-filter').addEventListener('change', renderCatalog);
   $('#grade-filter').addEventListener('change', renderCatalog);
+  $('#pathway-filter').addEventListener('change', renderCatalog);
   $('#course-results').addEventListener('click', event => { const button = event.target.closest('[data-course]'); if (button) openCourseDialog(courseByCode(button.dataset.course)); });
   // Do not rebuild the select on change: doing so resets a user's MP3–MP4
   // selection to the first (MP1–MP2) option before placement is submitted.
@@ -404,18 +558,29 @@ function bindEvents() {
   $('#starting-grade').addEventListener('change', event => { state.profile.startingGrade = event.target.value; rebuildWithProfile(); });
   for (const [selector, key] of [['#sp9', 'sp9'], ['#sp11', 'sp11'], ['#act158', 'act158'], ['#mbit-confirm', 'mbitContinuous']]) $(selector).addEventListener('change', event => { state.profile[key] = event.target.checked; rebuildWithProfile(); });
   $('#clear-plan').addEventListener('click', () => { if (!allRecords().length || confirm('Clear every course from this plan?')) { createPlanner(); persist(); renderAll(); toast('Plan cleared.'); } });
+  $('#saved-plans').addEventListener('click', openSavedPlans);
+  $('#saved-plans-close').addEventListener('click', () => $('#saved-plans-dialog').close());
+  $('#save-plan-form').addEventListener('submit', event => { event.preventDefault(); saveNamedPlan($('#plan-name').value); });
+  $('#saved-plan-list').addEventListener('click', event => {
+    const load = event.target.closest('[data-load-plan]');
+    const remove = event.target.closest('[data-delete-plan]');
+    if (load) loadNamedPlan(load.dataset.loadPlan);
+    if (remove) deleteNamedPlan(remove.dataset.deletePlan);
+  });
   $('#share-plan').addEventListener('click', sharePlan);
-  $('#export-plan').addEventListener('click', downloadExport);
+  $('#export-plan').addEventListener('click', exportPdf);
   $('#import-plan').addEventListener('change', event => { const file = event.target.files?.[0]; if (file) importPlan(file); event.target.value = ''; });
-  $('#print-plan').addEventListener('click', () => window.print());
+  $('#print-plan').addEventListener('click', exportPdf);
   $('#load-starter').addEventListener('click', loadStarter);
   document.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); $('#course-search').focus(); } });
+  window.addEventListener('beforeprint', buildPdfSheet);
+  window.addEventListener('afterprint', () => document.body.classList.remove('printing-plan'));
 }
 
 async function init() {
   try {
-    await loadData(); populateDepartments(); restore(); bindEvents(); renderAll();
-    window.PlannerApp = { state, renderAll, openCourseDialog, autoAdd, loadStarter, safeExport };
+    await loadData(); populateDepartments(); configurePage(); restore(); bindEvents(); renderAll();
+    window.PlannerApp = { state, renderAll, openCourseDialog, autoAdd, loadStarter, safeExport, buildPdfSheet, saveNamedPlan, loadNamedPlan };
   } catch (error) {
     document.body.innerHTML = `<main style="padding:4rem;color:#fff;background:#111;min-height:100vh;font-family:system-ui"><h1>Planner could not start.</h1><p>${esc(error.message)}</p><p>Serve this folder through a local or hosted web server so the curriculum files can load.</p></main>`;
     console.error(error);

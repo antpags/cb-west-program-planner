@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.mjs"></script>
 </head>
-<body>
+<body data-planner-view="all">
   <a class="skip-link" href="#planner">Skip to planner</a>
   <header class="site-header">
     <a class="brand" href="#top" aria-label="CB West Four-Year Planner home">
@@ -18,27 +18,35 @@
       <span><strong>CB West</strong><small>Class of 2031 planner</small></span>
     </a>
     <nav aria-label="Planner navigation">
-      <a href="#planner">Plan</a>
+      <a href="comprehensive-plan.html">Plan</a>
       <a href="#requirements">Requirements</a>
       <a href="#catalog">Courses</a>
-      <button class="nav-button" id="print-plan" type="button">Print / PDF</button>
+      <button class="nav-button" id="print-plan" type="button">Export PDF</button>
     </nav>
   </header>
+
+  <nav class="plan-pages" aria-label="Four-year planning pages">
+    <a href="grade-9.html" data-page-grade="9">Grade 9</a>
+    <a href="grade-10.html" data-page-grade="10">Grade 10</a>
+    <a href="grade-11.html" data-page-grade="11">Grade 11</a>
+    <a href="grade-12.html" data-page-grade="12">Grade 12</a>
+    <a href="comprehensive-plan.html" data-page-grade="all">Comprehensive plan</a>
+  </nav>
 
   <main id="top">
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Comprehensive four-year planning</p>
-        <h1>Build a plan.<br><em>Know what it unlocks.</em></h1>
-        <p class="hero-lede">Arrange all four years across blocks and marking periods. Every change checks grade eligibility, published prerequisites, schedule conflicts, and Class of 2031 graduation progress.</p>
+        <p class="eyebrow" id="page-eyebrow">Comprehensive four-year planning</p>
+        <h1 id="page-title">Build a plan.<br><em>Know what it unlocks.</em></h1>
+        <p class="hero-lede" id="page-lede">Arrange all four years across blocks and marking periods. Every change checks grade eligibility, published prerequisites, schedule conflicts, and Class of 2031 graduation progress.</p>
         <div class="hero-actions">
-          <a class="button button-gold" href="#planner">Start planning <span>↓</span></a>
+          <a class="button button-gold" href="#planner" id="start-planning">Start planning <span>↓</span></a>
           <button class="button button-ghost" id="load-starter" type="button">Load a starter plan</button>
         </div>
         <p class="source-note">Built from the verified 219-course 2027-2028 curriculum database. Course requests remain subject to enrollment, staffing, and the master schedule.</p>
       </div>
       <div class="hero-status" aria-label="Planner capabilities">
-        <div class="status-top"><span>Planner engine</span><b>v0.8.1 interface</b></div>
+        <div class="status-top"><span>Planner engine</span><b>v0.9.0 interface</b></div>
         <strong class="hero-number">3</strong>
         <h2>checks, one decision</h2>
         <div class="hero-rule"></div>
@@ -65,11 +73,13 @@
           <h2>Find the next course.</h2>
           <p><span id="catalog-count">219</span> verified courses across 15 departments.</p>
         </div>
-        <div class="search-field"><span aria-hidden="true"></span><input id="course-search" type="search" placeholder="Search title or course code" autocomplete="off"><kbd>⌘ K</kbd></div>
+        <div class="search-field"><span aria-hidden="true"></span><input id="course-search" type="search" aria-label="Search courses" placeholder="Search title or course code" autocomplete="off"><kbd>⌘ K</kbd></div>
         <div class="filter-grid">
           <label><span>Department</span><select id="department-filter"><option value="all">All departments</option></select></label>
           <label><span>Grade</span><select id="grade-filter"><option value="all">All grades</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option></select></label>
+          <label class="pathway-filter-wrap"><span>Pathway view</span><select id="pathway-filter"><option value="recommended">Recommended next</option><option value="eligible">Eligible now</option><option value="all">All grade courses</option></select></label>
         </div>
+        <p class="catalog-guidance" id="catalog-guidance">Choose a grade page to see a focused set of next-step courses.</p>
         <div class="course-results" id="course-results" aria-live="polite"></div>
       </aside>
 
@@ -77,9 +87,10 @@
         <div class="schedule-toolbar">
           <div><p class="eyebrow">Four-year schedule</p><h2>Your proposed plan</h2><p id="plan-summary">No courses placed yet.</p></div>
           <div class="toolbar-actions">
+            <button type="button" id="saved-plans">My plans</button>
             <button type="button" id="share-plan">Share</button>
-            <button type="button" id="export-plan">Export</button>
-            <label class="file-button">Import<input id="import-plan" type="file" accept="application/json"></label>
+            <button type="button" id="export-plan">Export PDF</button>
+            <label class="file-button">Restore backup<input id="import-plan" type="file" accept="application/json"></label>
             <button type="button" id="clear-plan">Clear</button>
           </div>
         </div>
@@ -118,6 +129,7 @@
       <p>The interface applies the integrated placement, prerequisite, and graduation engines. It does not invent teacher, counselor, committee, principal, transfer-credit, or IEP approvals. A valid plan is planning guidance—not a section guarantee.</p>
       <a href="documents/Program-of-Studies-2027-2028.pdf" target="_blank" rel="noopener">Open Program of Studies <span>↗</span></a>
     </section>
+    <section class="pdf-sheet" id="pdf-sheet" aria-hidden="true"></section>
   </main>
 
   <dialog id="course-dialog" class="course-dialog" aria-labelledby="dialog-title">
@@ -142,8 +154,22 @@
   </dialog>
 
   <dialog id="message-dialog" class="message-dialog"><div><span id="message-icon">!</span><p class="eyebrow">Planner response</p><h2 id="message-title"></h2><div id="message-body"></div><button class="button button-gold" type="button" id="message-close">Return to plan</button></div></dialog>
+  <dialog id="saved-plans-dialog" class="saved-plans-dialog" aria-labelledby="saved-plans-title">
+    <div class="saved-plans-shell">
+      <button class="dialog-close" type="button" id="saved-plans-close" aria-label="Close saved plans">×</button>
+      <p class="eyebrow">Continue planning later</p>
+      <h2 id="saved-plans-title">My saved plans</h2>
+      <p class="saved-plans-intro">Named plans stay in this browser. The current plan also saves automatically as you work.</p>
+      <form id="save-plan-form" class="save-plan-form">
+        <label><span>Plan name</span><input id="plan-name" maxlength="60" placeholder="My four-year plan" required></label>
+        <button class="button button-gold" type="submit">Save current plan</button>
+      </form>
+      <div id="saved-plan-list" class="saved-plan-list"></div>
+      <p class="saved-plans-note">Use Share for a portable link or Restore backup for a previously downloaded planner snapshot.</p>
+    </div>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v0.8.1</p></footer>
+  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v0.9.0</p></footer>
 </body>
 </html>

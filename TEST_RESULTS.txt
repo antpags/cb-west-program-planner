@@ -1,43 +1,57 @@
-CB West Comprehensive Four-Year Planner Interface v0.8.1
+CB West Comprehensive Four-Year Planner v0.9.0
 Verification date: 2026-12-03
 
-Source engine validation retained from v0.8
-- Prerequisite rule structure: PASS (219 courses; 136 verified rules; 80 no-published-prerequisite; 3 separately handled)
-- Prerequisite behavior: PASS (15 tests)
-- Placement engine: PASS (18 tests)
-- Integrated eligibility and placement: PASS (19 tests)
-- Real catalog: PASS (219 records; 545 normalized variants; 0 unmapped)
-- Graduation validator and adapters: PASS (40 tests)
-- Comprehensive three-engine integration: PASS (16 tests)
-- Full v0.7 npm test command: PASS
+Preservation checks
+- Source catalog: PASS (219 curriculum records)
+- Graduation requirement total: PASS (27.25 credits)
+- Curriculum JSON parses successfully: PASS
+- Original placement, prerequisite, graduation, and adapter engine files: unchanged from v0.8.1
+- Separate Mathematics Pathways website: not included and not modified
 
-v0.8.1 semester-selection regression
-- Root cause reproduced: PASS (changing Timing to MP3-MP4 reset the select to MP1-MP2)
-- Timing selection remains MP3-MP4 after the change event: PASS
-- Applicable catalog courses expose MP1-MP2 and MP3-MP4 variants: PASS
-- Grade 9 two-semester same-block placement: PASS
-- Grade 10 two-semester same-block placement: PASS
-- Grade 11 two-semester same-block placement: PASS
-- Grade 12 two-semester same-block placement: PASS
-- Same-semester conflict remains transactional: PASS
-- Unmet prerequisite remains blocked and transactional: PASS
-- Same-year chronological prerequisite sequence: PASS
-- Move from MP1-MP2 to MP3-MP4 preserves credits: PASS
-- Node semester regression: PASS (8/8)
+Node and engine regression
+- Semester placement regression: PASS (8/8)
+- Every applicable 18-week course exposes MP1-MP2 and MP3-MP4 variants: PASS
+- Valid same-block fall/spring pairings in Grades 9, 10, 11, and 12: PASS
+- Same-semester conflicts remain transactional: PASS
+- Unmet prerequisites remain blocked and transactional: PASS
+- Same-year chronological prerequisite sequences: PASS
+- Moving a course between semesters preserves credit totals: PASS
 
-Browser and responsive validation
-- Original browser smoke suite: PASS
-- Focused browser semester regression: PASS
+Browser regression
+- Existing browser smoke suite: PASS
+- Focused semester-placement suite: PASS
+- v0.9.0 page, pathway, persistence, and PDF suite: PASS
+- Grade 9, 10, 11, and 12 each load as a distinct focused page: PASS
+- Comprehensive plan page displays all four years: PASS
+- Recommended view is narrower than the full grade catalog: PASS
+- Search still exposes blocked courses with prerequisite guidance: PASS
+- Named plan save, clear, reopen, and continue flow: PASS
+- Saved state follows the student across grade pages: PASS
+- Export PDF invokes print/PDF rather than JSON download: PASS
 - Chromium: PASS
 - Microsoft Edge: PASS
-- Responsive widths 390px, 768px, and 1440px: PASS
-- Page-level horizontal overflow: none
 - Console and page errors: 0
-- JavaScript/Python syntax and catalog/requirements JSON parsing: PASS
 
-Artifacts
+Responsive and accessibility regression
+- Desktop, tablet, and mobile widths: PASS
+- Page-level horizontal overflow at 390, 768, and 1440 pixels: none
+- Unique DOM IDs on all six entry pages: PASS
+- Buttons and form controls have accessible names: PASS
+- Images have alt attributes: PASS
+- Skip link is first keyboard focus target: PASS
+
+PDF verification
+- Representative starter-plan PDF generated in headless Chromium: PASS
+- PDF pages: 6
+- Page size: US Letter (612 x 792 pt)
+- Fonts embedded: PASS
+- Cover, four grade pages, and graduation audit page: PASS
+- Rendered page review: no clipping, overlap, black squares, or broken glyphs
+
+Primary test files
+- tests/semester-placement-regression.mjs
 - tests/browser_smoke.py
 - tests/browser_semester_regression.py
-- tests/semester-placement-regression.mjs
-- tests/planner-starter.png
-- tests/planner-mobile.png
+- tests/browser_v090_experience.py
+- tests/browser_accessibility.py
+- tests/browser_pdf_visual.py
