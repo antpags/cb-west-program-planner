@@ -1,4 +1,4 @@
-# Smart Recommendation Logic — v1.0.1
+# Smart Recommendation Logic — v1.0.2
 
 The recommendation layer prioritizes courses; it does not replace the planner's prerequisite, placement, or graduation validators.
 

@@ -37,7 +37,9 @@ tests/browser_v090_experience.py
 tests/course-library-desktop.png
 tests/course-library-laptop.png
 tests/course-library-mobile.png
+tests/course-library-short-height.png
 tests/course-library-tablet.png
+tests/course-library-zoom-width.png
 tests/planner-mobile.png
 tests/planner-starter.png
 tests/semester-placement-regression.mjs

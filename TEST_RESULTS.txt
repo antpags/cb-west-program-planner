@@ -1,4 +1,4 @@
-CB West Comprehensive Four-Year Planner v1.0.1
+CB West Comprehensive Four-Year Planner v1.0.2
 Verification date: 2026-12-03
 
 Preservation and static-integrity checks
@@ -6,75 +6,82 @@ Preservation and static-integrity checks
 - Graduation requirement total: PASS (27.25 credits)
 - Curriculum and requirement JSON parse: PASS
 - Unique DOM IDs on all six entry pages: PASS
-- v1.0.1 interface labels on all six entry pages: PASS
+- v1.0.2 interface labels on all six entry pages: PASS
 - Placement, prerequisite, graduation, and adapter engine modules: syntax PASS
+- Placement, prerequisite, graduation, adapter, catalog, and requirement data files remain byte-identical to v1.0.1: PASS
 - Separate Mathematics Pathways website: not included and not modified
 
-Course Library layout and scrolling checks
-- Mac-style shortcut badge removed from every entry page: PASS
-- Windows Ctrl+K search focus shortcut: PASS
-- All-grade catalog renders all 219 course cards: PASS
-- Final catalog card reachable with the page scrollbar: PASS
-- Course-results nested scrolling removed: PASS
-- Catalog panel clipping and maximum-height trap removed: PASS
-- Compact tool area sticks only on sufficiently tall desktop viewports: PASS
-- Short-laptop layout uses normal document flow: PASS
-- Smart Match Summary remains within the compact layout threshold: PASS
-- Search and filter controls meet tested minimum heights: PASS
-- Responsive result grid at desktop, zoom-width, tablet, and mobile sizes: PASS
-- Page-level horizontal overflow at tested widths: none
-- Course selection by keyboard opens the placement dialog: PASS
-- Search and department filtering: PASS
+Dual-pane Course Library and planner checks
+- Desktop and laptop workspace presents Course Library and active planner side by side: PASS
+- Course Library and schedule use equal-height viewport-aware panes: PASS
+- Course browsing leaves the neighboring planner fixed and visible: PASS
+- Mouse-wheel movement remains in the Course Library pane: PASS
+- Repeated small wheel deltas used as trackpad-style scrolling: PASS
+- Schedule scroll position remains unchanged while browsing courses: PASS
+- Scroll containment prevents page movement during pane scrolling: PASS
+- Entire Course Library pane scrolls; results are not trapped in a tiny nested viewport: PASS
+- All 219 all-grade course cards render: PASS
+- Final course card is fully reachable, readable, and separated from the pane edge: PASS
+- Course Library and schedule regions are labeled and keyboard-focusable: PASS
+- End key scrolls the Course Library region: PASS
+- Ctrl+K focuses search: PASS
+- Course-card Enter activation opens placement controls: PASS
+- Adding Navigate 9 updates the schedule while the planner pane remains visible: PASS
+- Search, department, grade, and five pathway filters: PASS
+- No overlapping sticky controls in the dual-pane workspace: PASS
+
+Responsive and input-mode checks
+- Tested viewports: 1440x900, 1280x650, 960x800, 768x1024, 390x844, and 1280x560
+- Desktop 1440x900 dual-pane mode: PASS
+- Short-laptop 1280x650 dual-pane mode: PASS
+- Browser-zoom proxy 960x800 document-flow fallback: PASS
+- Tablet 768x1024 document-flow fallback: PASS
+- Mobile 390x844 document-flow fallback: PASS
+- Very-short 1280x560 document-flow fallback: PASS
+- Touch-enabled tablet and mobile search/course interaction: PASS
+- Page-level horizontal overflow: none
+- Course cards and controls remain unclipped at every tested breakpoint: PASS
+- Visual QA screenshots included for all six responsive cases: PASS
 
 Smart recommendation checks
 - Five recommendation views preserved: PASS
-- Best matches is narrower than the full grade catalog: PASS
-- Recommendation summary displays curated matches, eligible courses, sequence options, and planning focus: PASS
-- Annual core and Grade 9 required-course priorities: PASS
-- Starting-mathematics input produces verified direct sequence recommendations: PASS
-- Graduation priorities filter: PASS
-- Next in sequence filter: PASS
-- Eligible now requires both prerequisite eligibility and an open schedule placement: PASS
-- Search exposes blocked courses with a concrete missing-prerequisite explanation: PASS
-- Course dialog explains recommendation status and missing steps before placement: PASS
+- Best matches remains narrower than the full grade catalog: PASS
+- Smart Match Summary, eligibility, sequence options, and planning focus: PASS
+- Graduation priorities, direct sequence, eligible-now, and all-grade views: PASS
+- Search exposes blocked courses with missing-prerequisite explanations: PASS
+- Course dialog explains recommendation status and missing steps: PASS
 - Already-planned courses leave the recommendation list: PASS
-- Focused recommendations remain available on Grades 9, 10, 11, and 12 with a populated plan: PASS
-- No empty off-grid panel appears when no off-grid courses are planned: PASS
+- Focused recommendations remain available on Grades 9-12: PASS
 
-Node and engine regression
+Node and scheduling-engine regression
 - Semester placement regression: PASS (8/8)
-- Every applicable 18-week course exposes MP1-MP2 and MP3-MP4 variants: PASS
+- Applicable 18-week courses expose MP1-MP2 and MP3-MP4 variants: PASS
 - Valid same-block fall/spring pairings in Grades 9, 10, 11, and 12: PASS
 - Same-semester conflicts remain transactional: PASS
 - Unmet prerequisites remain blocked and transactional: PASS
 - Same-year chronological prerequisite sequences: PASS
 - Moving a course between semesters preserves credit totals: PASS
 
-Browser regression
+Browser, saved-plan, and accessibility regression
 - Existing browser smoke suite: PASS
 - Focused semester-placement suite: PASS in Chromium and Microsoft Edge
-- v0.9 page, persistence, saved-plan, search, and PDF compatibility suite: PASS
-- v1.0 smart-recommendation suite: PASS
-- v1.0.1 Course Library layout suite: PASS
+- Grade-page, persistence, saved-plan, share, restore, and PDF workflow suite: PASS
 - Named plan save, clear, reopen, and cross-page continuation: PASS
 - Export PDF invokes print/PDF rather than JSON download: PASS
-- Console and page errors: 0
-
-Responsive and accessibility regression
-- Viewports: 1440x900, 1280x650, 960x800, 768x1024, and 390x844: PASS
 - Buttons and form controls have accessible names: PASS
 - Images have alt attributes: PASS
 - Skip link is the first keyboard focus target: PASS
 - Accessibility semantics and keyboard checks on all six pages: PASS
-- Visual QA screenshots included for desktop, laptop, tablet, and mobile: PASS
+- Console and page errors: 0
 
 PDF verification
 - Representative starter-plan PDF generated in headless Chromium: PASS
-- PDF pages: 6
+- Pages: 6
 - Page size: US Letter
 - Fonts embedded: PASS
 - Cover, four grade pages, and graduation audit page: PASS
-- Rendered page review: no clipping, overlap, black squares, or broken glyphs
+- Rendered all six pages at 150 DPI: PASS
+- Visual review: no clipping, overlap, black squares, or broken glyphs
 
 Primary test files
 - tests/semester-placement-regression.mjs

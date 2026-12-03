@@ -275,8 +275,9 @@ function renderCatalog() {
   }
   matching.sort((a, b) => b.path.score - a.path.score || a.course.department.localeCompare(b.course.department) || a.course.course_name.localeCompare(b.course.course_name));
   $('#catalog-count').textContent = matching.length;
-  // Render every matching course. The Course Library now uses the page's natural
-  // scroll instead of a capped, nested scroll region, so bottom entries remain reachable.
+  // Render every matching course. Large screens provide a full-height, independent
+  // Course Library pane; smaller screens keep natural document flow. Neither mode
+  // caps the result count, so the final matching course remains reachable.
   const visible = matching;
   $('#course-results').innerHTML = visible.length ? visible.map(({ course, path }) => {
     const missing = !path.eligible && path.prerequisite?.missing?.length ? truncate(path.prerequisite.missing[0].label, 92) : '';

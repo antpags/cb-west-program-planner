@@ -1,14 +1,18 @@
-# CB West Comprehensive Four-Year Planner v1.0.1
+# CB West Comprehensive Four-Year Planner v1.0.2
 
-A deployable, browser-based planner for the CB West Class of 2031. This release keeps the verified placement, prerequisite, credit, graduation, saved-plan, PDF, and five-view recommendation features from v1.0.0 while repairing the Course Library layout and scrolling experience.
+A deployable, browser-based planner for the CB West Class of 2031. This release preserves the verified placement, prerequisite, credit, graduation, saved-plan, PDF, and five-view recommendation features while making the Course Library and active planner usable side by side.
 
-## v1.0.1 Course Library update
+## v1.0.2 dual-pane planning workspace
 
 - Removes the Mac-style `⌘ K` badge from the search field. The functional `Ctrl+K` shortcut remains available for Windows keyboard users.
-- Replaces the short nested results scroller with the page's natural scrollbar, so every matching course—including the final catalog entry—can be reached normally.
+- On desktop and laptop screens, gives the complete Course Library and the schedule their own large, viewport-aware scroll surfaces. Scrolling courses no longer moves the planner out of view.
+- Scroll containment keeps mouse-wheel and trackpad movement in the pane under the pointer, while the neighboring pane stays fixed and usable.
+- The entire Course Library pane scrolls, rather than placing results inside a tiny clipped box. Full cards and the final catalog entry remain reachable with comfortable bottom spacing.
 - Renders all 219 matches in **All grade courses** instead of stopping after the first 120.
-- Keeps only the compact library tools sticky on sufficiently tall desktop viewports; short laptops, browser-zoom widths, tablets, and phones use normal page flow.
-- Expands and rebalances search and filter controls, compacts the Smart Match Summary, and uses a two-column result grid at tablet/zoom widths and one column on phones.
+- Keeps the schedule grid, planner actions, and placement workflow visible beside course browsing. The planner pane can be scrolled independently when students need another grade or block.
+- Uses natural document flow at zoom-width, tablet, phone, and very short-window breakpoints to avoid cramped or trapped scroll regions.
+- Retains expanded search/filter controls, the compact Smart Match Summary, a two-column tablet/zoom result grid, and a one-column phone layout.
+- Labels both scrollable regions and makes them keyboard-focusable; `End`, wheel, trackpad, touch, search, filters, and course-card keyboard activation remain supported.
 - Preserves visible keyboard focus, semantic labels, course-dialog keyboard activation, filtering, prerequisite explanations, and course placement behavior.
 
 ## Start locally

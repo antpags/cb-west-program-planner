@@ -46,7 +46,7 @@
         <p class="source-note">Built from the verified 219-course 2027-2028 curriculum database. Course requests remain subject to enrollment, staffing, and the master schedule.</p>
       </div>
       <div class="hero-status" aria-label="Planner capabilities">
-        <div class="status-top"><span>Planner engine</span><b>v1.0.1 responsive library</b></div>
+        <div class="status-top"><span>Planner engine</span><b>v1.0.2 dual-pane workspace</b></div>
         <strong class="hero-number">3</strong>
         <h2>checks, one decision</h2>
         <div class="hero-rule"></div>
@@ -67,11 +67,11 @@
     </section>
 
     <section class="planner-shell" id="planner">
-      <aside class="catalog-panel" id="catalog">
+      <aside class="catalog-panel" id="catalog" aria-labelledby="course-library-title" tabindex="0">
         <div class="catalog-tools">
           <div class="panel-heading">
             <p class="eyebrow">Course library</p>
-            <h2>Find the next course.</h2>
+            <h2 id="course-library-title">Find the next course.</h2>
             <p><span id="catalog-count">219</span> verified courses across 15 departments.</p>
           </div>
           <div class="search-field"><span aria-hidden="true"></span><input id="course-search" type="search" aria-label="Search courses" aria-keyshortcuts="Control+K Meta+K" placeholder="Search title or course code" autocomplete="off"></div>
@@ -86,7 +86,7 @@
         <div class="course-results" id="course-results" aria-live="polite" aria-label="Course results"></div>
       </aside>
 
-      <section class="schedule-panel" aria-label="Four-year course plan">
+      <section class="schedule-panel" aria-label="Four-year course plan" tabindex="0">
         <div class="schedule-toolbar">
           <div><p class="eyebrow">Four-year schedule</p><h2>Your proposed plan</h2><p id="plan-summary">No courses placed yet.</p></div>
           <div class="toolbar-actions">
@@ -173,6 +173,6 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v1.0.1</p></footer>
+  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v1.0.2</p></footer>
 </body>
 </html>

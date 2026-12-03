@@ -34,10 +34,9 @@
 @media(max-width:900px){.recommendation-insights{grid-template-columns:repeat(3,1fr)}.recommendation-insights>div:nth-child(2){border-right:1px solid var(--line)}.recommendation-insights>div:nth-child(3){grid-column:auto;border-top:0}}
 @media(max-width:600px){.recommendation-insights{grid-template-columns:1fr 1fr}.recommendation-insights>div:nth-child(2){border-right:0}.recommendation-insights>div:nth-child(3){grid-column:1/-1;border-top:1px solid var(--line)}}
 
-/* v1.0.1 responsive Course Library
-   The results participate in the document's natural scroll. Only the compact
-   tools area may stick on tall desktop viewports, so no course card is trapped
-   in a short nested scroller. */
+/* v1.0.1 responsive Course Library foundation.
+   This document-flow layout remains the fallback for narrow, zoomed, and very
+   short viewports; v1.0.2 adds the dual-pane desktop workspace below. */
 .planner-shell{
   width:min(1640px,calc(100% - 32px));
   grid-template-columns:minmax(360px,400px) minmax(0,1fr);
@@ -149,3 +148,74 @@
 .recommendation-insights>div{padding:.22rem .35rem}
 .recommendation-insights strong{font-size:1.08rem}
 .recommendation-insights p{padding:.35rem .35rem 0;font-size:.52rem;line-height:1.35;gap:.1rem .3rem}
+
+/* v1.0.2 dual-pane planning workspace
+   On screens that can comfortably support two columns, the Course Library and
+   planner each receive a full, viewport-aware scroll surface. Scrolling the
+   library no longer moves the schedule out of view. Narrow, zoomed, or very
+   short viewports keep the simpler document-flow layout. */
+@media screen and (min-width:1101px) and (min-height:620px){
+  html{scroll-padding-top:142px}
+
+  .planner-shell{
+    height:clamp(470px,calc(100dvh - 150px),820px);
+    min-height:0;
+    padding:1rem 0 1.25rem;
+    align-items:stretch;
+    overflow:visible;
+  }
+
+  .catalog-panel,
+  .schedule-panel{
+    height:100%;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scroll-behavior:smooth;
+    scrollbar-gutter:stable;
+    scrollbar-color:#625d51 #181816;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+
+  .catalog-panel{
+    position:relative;
+    top:auto;
+    max-height:none;
+    display:block;
+    scroll-padding-block:1rem;
+  }
+
+  .catalog-tools{
+    position:relative;
+    top:auto;
+    box-shadow:none;
+  }
+
+  .course-results{
+    max-height:none;
+    overflow:visible;
+    padding-bottom:1.4rem;
+  }
+
+  .schedule-panel{
+    position:relative;
+    padding-right:.35rem;
+    scroll-padding-top:1rem;
+  }
+
+  .catalog-panel:focus-visible,
+  .schedule-panel:focus-visible{
+    outline:3px solid rgba(244,205,98,.78);
+    outline-offset:3px;
+  }
+}
+
+@media screen and (max-width:1100px), screen and (max-height:619px){
+  .catalog-panel,
+  .schedule-panel{
+    overscroll-behavior:auto;
+    scrollbar-gutter:auto;
+  }
+}
