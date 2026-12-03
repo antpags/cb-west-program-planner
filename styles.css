@@ -289,3 +289,74 @@
   .course-card{grid-template-columns:minmax(0,1fr) 82px}
   .drag-hint{display:none!important}
 }
+
+/* v1.1.1 natural-height schedule workspace
+   The schedule is never a nested vertical scroller. Grade grids grow to their
+   full height and use normal page scrolling when the viewport is short. The
+   library keeps one generous, independent browsing surface so the planner
+   remains visible beside it on desktop. */
+@media screen and (min-width:1101px){
+  html{scroll-padding-top:142px}
+
+  .planner-shell{
+    height:auto;
+    min-height:0;
+    padding:1rem 0 1.25rem;
+    align-items:start;
+    overflow:visible;
+  }
+
+  .catalog-panel{
+    position:sticky;
+    top:142px;
+    height:clamp(680px,calc(100dvh - 150px),780px);
+    min-height:0;
+    max-height:none;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    scroll-behavior:smooth;
+    scrollbar-gutter:stable;
+    scrollbar-color:#625d51 #181816;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+
+  .schedule-panel{
+    position:relative;
+    height:auto;
+    min-height:0;
+    max-height:none;
+    padding-right:0;
+    overflow:visible;
+    overscroll-behavior:auto;
+    scroll-behavior:auto;
+    scrollbar-gutter:auto;
+    touch-action:auto;
+  }
+}
+
+@media screen and (max-width:1100px){
+  .catalog-panel{
+    position:relative;
+    top:auto;
+    height:auto;
+    max-height:clamp(540px,72dvh,700px);
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    scrollbar-gutter:stable;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+
+  .schedule-panel{
+    height:auto;
+    min-height:0;
+    max-height:none;
+    overflow:visible;
+    overscroll-behavior:auto;
+    scrollbar-gutter:auto;
+    touch-action:auto;
+  }
+}

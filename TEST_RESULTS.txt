@@ -1,4 +1,4 @@
-CB West Comprehensive Four-Year Planner v1.1.0
+CB West Comprehensive Four-Year Planner v1.1.1
 Verification date: 2026-12-03
 
 Preservation checks
@@ -36,7 +36,7 @@ Preserved browser regression
 - Focused semester-placement suite: PASS
 - Recommendation suite: PASS
 - Named-plan, persistence, share, restore, and PDF experience suite: PASS
-- Course Library dual-pane and responsive layout suite: PASS
+- Expanded natural-height schedule and responsive workspace suite: PASS
 - Grade 9, 10, 11, and 12 each load as a distinct focused page: PASS
 - Comprehensive plan page displays all four years: PASS
 - Recommended view remains narrower than the full grade catalog: PASS
@@ -51,7 +51,10 @@ Responsive and accessibility regression
 - Buttons and form controls have accessible names: PASS
 - Images have alt attributes: PASS
 - Skip link is first keyboard focus target: PASS
-- Independent desktop pane scrolling and natural-flow mobile fallback: PASS
+- No schedule-panel vertical scrollbar at desktop, laptop, short-height, zoom-width, tablet, or mobile sizes: PASS
+- Complete four-block MP1-MP4 Grade 9 grid remains reachable and unclipped: PASS
+- Comprehensive plan expands through all four years using normal page scrolling: PASS
+- Independent Course Library browsing remains available beside the desktop planner: PASS
 
 PDF verification
 - Representative starter-plan PDF generated in headless Chromium: PASS

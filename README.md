@@ -1,6 +1,15 @@
-# CB West Comprehensive Four-Year Planner v1.1.0
+# CB West Comprehensive Four-Year Planner v1.1.1
 
-A deployable, browser-based planner for the CB West Class of 2031. This release preserves the verified placement, prerequisite, credit, graduation, saved-plan, PDF, recommendation, and dual-pane features while adding automatic valid placement and exact-cell drag/drop scheduling.
+A deployable, browser-based planner for the CB West Class of 2031. This release preserves the verified placement, prerequisite, credit, graduation, saved-plan, PDF, recommendation, automatic-placement, and drag/drop features while expanding the schedule to its full natural height.
+
+## v1.1.1 expanded schedule workspace
+
+- The schedule panel no longer has an internal vertical scrollbar.
+- Grade pages render the complete four-block, MP1–MP4 grid without clipping; short viewports use normal page scrolling.
+- The comprehensive page expands naturally through all four grade grids, keeping every year reachable in document flow.
+- The desktop Course Library remains independently scrollable and sticky beside the planner, with a taller 680–780 px responsive browsing surface that visually balances a complete grade grid.
+- Zoom-width, tablet, and phone layouts stack the library and planner, keep the library to a generous bounded browsing region, and leave the schedule unclipped.
+- No scheduling, prerequisite, graduation, saved-plan, PDF, recommendation, automatic-placement, drag/drop, or visual-theme behavior was removed.
 
 ## v1.1.0 smart placement workspace
 
