@@ -360,3 +360,47 @@
     touch-action:auto;
   }
 }
+
+/* v1.2.0 transparent graduation-credit summary */
+.dashboard-grid{grid-template-columns:1.25fr 1.2fr 1fr}
+.credit-overview{gap:0}
+.credit-total-row{display:flex;align-items:end;justify-content:space-between;gap:1rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.credit-total-row>span{max-width:9rem;color:var(--muted);font-size:.58rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+.credit-total-row>strong{color:var(--gold-bright);font-family:var(--serif);font-size:5rem;font-weight:500;line-height:.82;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.credit-equation{margin:1rem 0;padding:1rem;display:grid;grid-template-columns:minmax(92px,1.4fr) auto minmax(62px,.8fr) auto minmax(62px,.8fr) auto minmax(86px,1fr);gap:.45rem;align-items:center;border:1px solid var(--line-gold);border-radius:12px;background:rgba(229,182,55,.045)}
+.credit-equation>span{min-width:0;display:grid;gap:.2rem}
+.credit-equation b{color:var(--paper);font-family:var(--serif);font-size:1.35rem;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.credit-equation small{color:var(--muted);font-size:.47rem;font-weight:800;line-height:1.3;text-transform:uppercase}
+.credit-equation i{color:var(--gold);font-family:var(--serif);font-size:1.05rem;font-style:normal}
+.credit-equation .credit-equation-result b{color:var(--gold-bright)}
+.credit-thresholds{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}
+.credit-thresholds>div{min-height:64px;padding:.7rem .8rem;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)}
+.credit-thresholds span{color:var(--muted);font-size:.49rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+.credit-thresholds strong{margin-top:.12rem;color:var(--gold-bright);font-family:var(--serif);font-size:1.3rem;font-weight:500;font-variant-numeric:tabular-nums}
+.credit-overview[data-credit-status="under"] #credit-remaining-card{border-color:rgba(230,127,113,.45)}
+.credit-overview[data-credit-status="under"] #credit-remaining{color:var(--bad)}
+.credit-overview[data-credit-status="over"] #credit-additional{color:var(--good)}
+.credit-overview[data-credit-status="exact"] #credit-minimum{color:var(--good)}
+.credit-overview .progress-track{margin:1.05rem 0 .65rem}
+.category-explainer{margin:-.25rem 0 .75rem;color:var(--muted);font-size:.58rem;line-height:1.5}
+@media(max-width:1200px){.dashboard-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.dashboard-grid{grid-template-columns:1fr}.issues-card{grid-column:auto}}
+@media(max-width:600px){
+  .credit-total-row{align-items:flex-start;flex-direction:column}
+  .credit-total-row>strong{font-size:4.5rem}
+  .credit-equation{display:flex;flex-direction:column;align-items:stretch}
+  .credit-equation>span{padding:.35rem 0;grid-template-columns:5rem 1fr;align-items:baseline}
+  .credit-equation i{display:none}
+  .credit-equation .credit-equation-result{margin-top:.2rem;padding-top:.7rem;border-top:1px solid var(--line-gold)}
+  .credit-thresholds{grid-template-columns:1fr}
+}
+@media print{
+  .pdf-cover-stats>div:last-child strong{font-family:Georgia,serif;font-size:24pt;font-weight:500}
+  .pdf-cover dl{grid-template-columns:repeat(4,1fr)}
+  .pdf-audit-total{margin-bottom:.1in;flex-wrap:wrap}
+  .pdf-audit-total b{margin-left:auto;color:#6d520f;font-size:8pt;text-transform:uppercase}
+  .pdf-credit-equation{margin:0 0 .08in;padding:.09in;display:flex;align-items:center;justify-content:center;gap:.08in;border:1px solid #d8d4ca;background:#f7f4ed;font-size:8pt}
+  .pdf-credit-equation i{color:#9f7319;font-style:normal;font-weight:700}
+  .pdf-credit-equation strong{color:#6d520f}
+  .pdf-category-note{margin:0 0 .1in;color:#666;font-size:7pt;line-height:1.35}
+}

@@ -14,6 +14,7 @@ data/requirements.json
 documents/Program-of-Studies-2027-2028.pdf
 engine/catalog-adapter.mjs
 engine/comprehensive-planner.mjs
+engine/credit-summary.mjs
 engine/integrated-planner.mjs
 engine/off-grid.mjs
 engine/placement-engine.mjs
@@ -31,11 +32,18 @@ tests/auto-placement-regression.mjs
 tests/browser_accessibility.py
 tests/browser_auto_placement_dragdrop.py
 tests/browser_course_library_layout.py
+tests/browser_credit_summary.py
 tests/browser_pdf_visual.py
 tests/browser_semester_regression.py
 tests/browser_smart_recommendations.py
 tests/browser_smoke.py
+tests/browser_supplied_schedule_credit_summary.py
 tests/browser_v090_experience.py
+tests/credit-summary-desktop.png
+tests/credit-summary-mobile.png
+tests/credit-summary-regression.mjs
+tests/credit-summary-supplied-27-50.png
+tests/four-year-plan-export-sample.pdf
 tests/planner-comprehensive-natural-height.png
 tests/planner-expanded-desktop.png
 tests/planner-expanded-laptop.png

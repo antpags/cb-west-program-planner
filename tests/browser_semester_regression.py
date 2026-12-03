@@ -50,7 +50,7 @@ def run_full_suite(browser, errors):
             ("8551", [1, 2], 1),
             ("8361", [3, 4], 1),
         ]
-        assert page.locator("#credit-total").inner_text() == "2"
+        assert float(page.locator("#credit-total").inner_text()) == 2
 
         # Moving the spring course into the occupied fall space must fail and remain transactional.
         page.locator(f'.course-tile[data-record="{rows[1]["id"]}"]').click()

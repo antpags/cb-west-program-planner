@@ -153,3 +153,13 @@ The engine does not invent or silently approve:
 - MBIT continuation when it is not explicitly confirmed.
 
 These remain documented inputs or review outcomes. The engine validates a plan; it does not guarantee that every requested section will run or fit the eventual master schedule.
+
+## v1.2.1 interface credit-summary adapter
+
+`engine/credit-summary.mjs` is a presentation adapter over the unchanged graduation-validator result. It keeps three separate concepts visible:
+
+- `courseCreditsCounted` as scheduled course credits;
+- SP9 and SP11 component credits from `conditions.successPlan.components`; and
+- `totalRequired` as the 27.25-credit graduation minimum.
+
+The adapter derives projected, additional, and remaining credits with two-decimal rounding. It does not change category allocation, graduation rules, or validator outcomes.

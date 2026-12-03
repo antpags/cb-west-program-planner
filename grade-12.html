@@ -46,7 +46,7 @@
         <p class="source-note">Built from the verified 219-course 2027-2028 curriculum database. Course requests remain subject to enrollment, staffing, and the master schedule.</p>
       </div>
       <div class="hero-status" aria-label="Planner capabilities">
-        <div class="status-top"><span>Planner engine</span><b>v1.1.1 expanded schedule workspace</b></div>
+        <div class="status-top"><span>Planner engine</span><b>v1.2.1 verified credit summary</b></div>
         <strong class="hero-number">3</strong>
         <h2>checks, one decision</h2>
         <div class="hero-rule"></div>
@@ -113,7 +113,18 @@
       </div>
       <div class="dashboard-grid">
         <article class="credit-overview">
-          <div class="credit-lockup"><strong id="credit-total">0</strong><span>of <b>27.25</b><small>projected credits</small></span></div>
+          <div class="credit-total-row"><span>Total planned credits</span><strong id="credit-total">0.00</strong></div>
+          <div class="credit-equation" aria-label="Projected credit calculation">
+            <span><b id="course-credit-total">0.00</b><small>scheduled course credits</small></span><i aria-hidden="true">+</i>
+            <span><b id="sp9-credit-total">0.00</b><small>Success Plan SP9</small></span><i aria-hidden="true">+</i>
+            <span><b id="sp11-credit-total">0.00</b><small>Success Plan SP11</small></span><i aria-hidden="true">=</i>
+            <span class="credit-equation-result"><b id="credit-equation-total">0.00</b><small>projected credits</small></span>
+          </div>
+          <div class="credit-thresholds">
+            <div><span>Graduation minimum</span><strong id="credit-minimum">27.25</strong></div>
+            <div><span>Additional above minimum</span><strong id="credit-additional">+0.00</strong></div>
+            <div id="credit-remaining-card"><span>Credits below minimum</span><strong id="credit-remaining">27.25</strong></div>
+          </div>
           <div class="progress-track" role="progressbar" aria-label="Total graduation credits" aria-valuemin="0" aria-valuemax="27.25" aria-valuenow="0"><i id="credit-progress"></i></div>
           <p id="credit-caption">Add courses to begin the audit.</p>
           <div class="condition-grid">
@@ -123,7 +134,7 @@
             <label id="mbit-confirm-wrap" hidden><input id="mbit-confirm" type="checkbox"><span><b>MBIT</b><small>Continuous participation</small></span></label>
           </div>
         </article>
-        <article class="requirements-card"><div class="card-heading"><h3>Credit distribution</h3><span id="requirement-met-count">0 / 11 met</span></div><div id="requirement-list" class="requirement-list"></div></article>
+        <article class="requirements-card"><div class="card-heading"><h3>Graduation-category progress</h3><span id="requirement-met-count">0 / 11 met</span></div><p class="category-explainer">These bars show credit allocated to each category requirement and stop at that category’s minimum. Total planned credits above the 27.25-credit graduation minimum are shown in the summary.</p><div id="requirement-list" class="requirement-list"></div></article>
         <article class="issues-card"><div class="card-heading"><h3>Plan guidance</h3><span id="issue-count">0 items</span></div><div id="issue-list" class="issue-list"></div></article>
       </div>
     </section>
@@ -174,6 +185,6 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v1.1.1</p></footer>
+  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v1.2.1</p></footer>
 </body>
 </html>

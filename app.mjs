@@ -3,6 +3,7 @@ import { loadCatalog } from './engine/catalog-adapter.mjs';
 import { placementVariants, isAvailableAtWest, isOffGridCourse, parseEligibleGrades } from './engine/placement-engine.mjs';
 import { assessPrerequisite, buildStudentContext, findAutoPlacement, findEligiblePlacements } from './engine/integrated-planner.mjs';
 import { classifyCatalogCourse } from './engine/src/catalog-mapper.mjs';
+import { buildCreditSummary } from './engine/credit-summary.mjs';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -83,6 +84,7 @@ function createPlanner(plan = undefined) {
 function courseByCode(code) { return state.catalog.byCode.get(String(code)); }
 function allRecords() { const snap = state.planner.snapshot(); return [...snap.plan.placements, ...snap.plan.offGrid]; }
 function fmt(value) { const number = Number(value || 0); return Number.isInteger(number) ? String(number) : number.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''); }
+function fmtCredit(value) { return Number(value || 0).toFixed(2); }
 function shortDescription(course) {
   const raw = String(course.source_text || '').replace(/\s+/g, ' ').trim();
   const name = String(course.course_name || '');
@@ -651,13 +653,28 @@ function issueTitle(code) { return String(code || 'PLAN GUIDANCE').replaceAll('_
 function renderDashboard() {
   const evaluation = state.planner.evaluate();
   const graduation = evaluation.graduation;
-  const total = graduation.credits.totalCounted;
-  const required = graduation.credits.totalRequired;
-  $('#credit-total').textContent = fmt(total);
+  const summary = buildCreditSummary(graduation);
+  const total = summary.projectedCredits;
+  const required = summary.minimumCredits;
+  $('#credit-total').textContent = fmtCredit(total);
+  $('#course-credit-total').textContent = fmtCredit(summary.scheduledCourseCredits);
+  $('#sp9-credit-total').textContent = fmtCredit(summary.sp9Credits);
+  $('#sp11-credit-total').textContent = fmtCredit(summary.sp11Credits);
+  $('#credit-equation-total').textContent = fmtCredit(total);
+  $('#credit-minimum').textContent = fmtCredit(required);
+  $('#credit-additional').textContent = `+${fmtCredit(summary.additionalCredits)}`;
+  $('#credit-remaining').textContent = fmtCredit(summary.remainingCredits);
+  $('.credit-overview').dataset.creditStatus = summary.status;
   $('#credit-progress').style.width = `${clamp(total / required * 100, 0, 100)}%`;
-  $('.progress-track').setAttribute('aria-valuenow', String(total));
-  const remaining = graduation.credits.totalRemaining;
-  $('#credit-caption').textContent = remaining > 0 ? `${fmt(remaining)} total credit${remaining === 1 ? '' : 's'} remain in this ${graduation.evaluationMode} audit.` : 'The overall credit total is satisfied; review category and condition checks.';
+  const progress = $('.progress-track');
+  progress.setAttribute('aria-valuemax', String(required));
+  progress.setAttribute('aria-valuenow', String(total));
+  progress.setAttribute('aria-valuetext', `${fmtCredit(total)} projected credits; ${fmtCredit(required)} required`);
+  $('#credit-caption').textContent = summary.status === 'under'
+    ? `${fmtCredit(summary.remainingCredits)} credit${summary.remainingCredits === 1 ? '' : 's'} remain to reach the ${fmtCredit(required)}-credit graduation minimum.`
+    : summary.status === 'exact'
+      ? `This plan meets the ${fmtCredit(required)}-credit graduation minimum exactly.`
+      : `This plan is ${fmtCredit(summary.additionalCredits)} credit${summary.additionalCredits === 1 ? '' : 's'} above the ${fmtCredit(required)}-credit graduation minimum.`;
   const outcome = evaluation.overallOutcome;
   const chip = $('#outcome-chip');
   chip.className = `outcome-chip ${outcome === 'SATISFIED' ? 'good' : outcome === 'REVIEW_REQUIRED' ? 'warn' : 'bad'}`;
@@ -715,7 +732,7 @@ function toast(message) {
 
 function safeExport() {
   const snapshot = state.planner.snapshot();
-  return { schemaVersion: '1.1.0', shareVersion: SHARE_VERSION, savedAt: new Date().toISOString(), profile: { ...state.profile }, plan: snapshot.plan, evaluation: state.planner.evaluate() };
+  return { schemaVersion: '1.2.1', shareVersion: SHARE_VERSION, savedAt: new Date().toISOString(), profile: { ...state.profile }, plan: snapshot.plan, evaluation: state.planner.evaluate() };
 }
 function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile: state.profile, plan: state.planner.snapshot().plan })); } catch {} }
 function restore() {
@@ -805,18 +822,18 @@ function buildPdfSheet() {
     const credits = rows.reduce((sum, record) => sum + courseCredits(record), 0);
     return `<section class="pdf-page pdf-grade-page"><header><span>Class of 2031 four-year plan</span><b>Grade ${grade}</b></header><h2>Grade ${grade} course plan</h2><p class="pdf-page-meta">${rows.length} course${rows.length === 1 ? '' : 's'} · ${fmt(credits)} planned catalog credits</p>${rows.length ? `<table><thead><tr><th>Course</th><th>Code</th><th>Placement</th><th>Credit</th></tr></thead><tbody>${rows.map(record => { const course = courseByCode(record.courseCode); return `<tr><td><strong>${esc(course?.course_name || record.courseName)}</strong><small>${esc(course?.department || '')}</small></td><td>${esc(record.courseCode)}</td><td>${esc(printTiming(record))}</td><td>${fmt(courseCredits(record))}</td></tr>`; }).join('')}</tbody></table>` : '<div class="pdf-empty">No courses have been planned for this grade yet.</div>'}<footer>Planning guidance only - section availability and final scheduling are not guaranteed.</footer></section>`;
   }).join('');
-  const total = evaluation.graduation.credits.totalCounted;
   const required = evaluation.graduation.credits.totalRequired;
+  const creditSummary = buildCreditSummary(evaluation.graduation);
   const generated = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date());
   $('#pdf-sheet').innerHTML = `
     <section class="pdf-page pdf-cover">
       <img src="assets/w-logo.png" alt=""><p class="pdf-kicker">CB West · Class of 2031</p><h1>${esc(state.profile.planName || 'My four-year plan')}</h1><p>A student-friendly summary of planned courses, credit progress, and graduation checks.</p>
-      <div class="pdf-cover-stats"><div><strong>${fmt(total)}</strong><span>of ${fmt(required)} credits</span></div><div><strong>${all.length}</strong><span>planned courses</span></div><div><strong>${esc(evaluation.overallOutcome.replaceAll('_', ' '))}</strong><span>current audit</span></div></div>
-      <dl><div><dt>Diploma track</dt><dd>${state.profile.diplomaTrack === 'mbit' ? 'MBIT / diploma' : 'Standard diploma'}</dd></div><div><dt>Evaluation</dt><dd>${state.profile.evaluationMode === 'earned' ? 'Earned / graduation ready' : 'Projected / on track'}</dd></div><div><dt>Generated</dt><dd>${esc(generated)}</dd></div></dl>
+      <div class="pdf-cover-stats"><div><strong>${fmtCredit(creditSummary.projectedCredits)}</strong><span>projected credits</span></div><div><strong>${fmtCredit(required)}</strong><span>graduation minimum</span></div><div><strong>+${fmtCredit(creditSummary.additionalCredits)}</strong><span>additional credits</span></div></div>
+      <dl><div><dt>Diploma track</dt><dd>${state.profile.diplomaTrack === 'mbit' ? 'MBIT / diploma' : 'Standard diploma'}</dd></div><div><dt>Evaluation</dt><dd>${state.profile.evaluationMode === 'earned' ? 'Earned / graduation ready' : 'Projected / on track'}</dd></div><div><dt>Planned courses</dt><dd>${all.length}</dd></div><div><dt>Generated</dt><dd>${esc(generated)}</dd></div></dl>
       <p class="pdf-disclaimer">This unofficial planning document applies the verified 2027-2028 curriculum rules. Review the plan with a school counselor. Course requests remain subject to prerequisites, approvals, enrollment, staffing, and the master schedule.</p>
     </section>
     ${gradePages}
-    <section class="pdf-page pdf-audit-page"><header><span>Class of 2031 four-year plan</span><b>Graduation audit</b></header><h2>Credit and requirement summary</h2><div class="pdf-audit-total"><strong>${fmt(total)}</strong><span>of ${fmt(required)} projected credits</span></div><table><thead><tr><th>Requirement</th><th>Counted</th><th>Required</th><th>Status</th></tr></thead><tbody>${categories.map(row => `<tr><td>${esc(row.category)}</td><td>${fmt(row.counted)}</td><td>${fmt(row.required)}</td><td>${row.remaining <= 0 ? 'Met' : `${fmt(row.remaining)} remaining`}</td></tr>`).join('')}</tbody></table><div class="pdf-conditions"><span>SP9: ${state.profile.sp9 ? 'planned' : 'not marked'}</span><span>SP11: ${state.profile.sp11 ? 'planned' : 'not marked'}</span><span>Act 158: ${state.profile.act158 ? 'on track' : 'not marked'}</span></div>${guidance.length ? `<h3>Plan guidance</h3><ul>${guidance.slice(0, 8).map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '<p class="pdf-good">No plan issues remain in the current evaluation.</p>'}<footer>Review category details and administrative conditions with a school counselor.</footer></section>`;
+    <section class="pdf-page pdf-audit-page"><header><span>Class of 2031 four-year plan</span><b>Graduation audit</b></header><h2>Credit and requirement summary</h2><div class="pdf-audit-total"><strong>${fmtCredit(creditSummary.projectedCredits)}</strong><span>projected credits</span><b>${fmtCredit(required)} minimum · +${fmtCredit(creditSummary.additionalCredits)} additional</b></div><div class="pdf-credit-equation"><span>${fmtCredit(creditSummary.scheduledCourseCredits)} scheduled courses</span><i>+</i><span>${fmtCredit(creditSummary.sp9Credits)} SP9</span><i>+</i><span>${fmtCredit(creditSummary.sp11Credits)} SP11</span><i>=</i><strong>${fmtCredit(creditSummary.projectedCredits)} projected</strong></div><p class="pdf-category-note">The rows below show graduation-category requirements. Counted values are capped at each category minimum, so they may not display credits above the overall minimum.</p><table><thead><tr><th>Requirement</th><th>Counted</th><th>Required</th><th>Status</th></tr></thead><tbody>${categories.map(row => `<tr><td>${esc(row.category)}</td><td>${fmt(row.counted)}</td><td>${fmt(row.required)}</td><td>${row.remaining <= 0 ? 'Met' : `${fmt(row.remaining)} remaining`}</td></tr>`).join('')}</tbody></table><div class="pdf-conditions"><span>SP9: ${state.profile.sp9 ? 'planned' : 'not marked'}</span><span>SP11: ${state.profile.sp11 ? 'planned' : 'not marked'}</span><span>Act 158: ${state.profile.act158 ? 'on track' : 'not marked'}</span></div>${guidance.length ? `<h3>Plan guidance</h3><ul>${guidance.slice(0, 8).map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '<p class="pdf-good">No plan issues remain in the current evaluation.</p>'}<footer>Review category details and administrative conditions with a school counselor.</footer></section>`;
   return $('#pdf-sheet').innerHTML;
 }
 function exportPdf() {

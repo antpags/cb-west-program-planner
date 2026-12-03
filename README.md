@@ -1,6 +1,17 @@
-# CB West Comprehensive Four-Year Planner v1.1.1
+# CB West Comprehensive Four-Year Planner v1.2.1
 
-A deployable, browser-based planner for the CB West Class of 2031. This release preserves the verified placement, prerequisite, credit, graduation, saved-plan, PDF, recommendation, automatic-placement, and drag/drop features while expanding the schedule to its full natural height.
+A deployable, browser-based planner for the CB West Class of 2031. This release preserves the verified placement, prerequisite, credit, graduation, saved-plan, PDF, recommendation, automatic-placement, drag/drop, and natural-height schedule features while making the graduation-credit calculation transparent.
+
+## v1.2.1 verified graduation-credit summary
+
+- Replaces the ambiguous “total of minimum” display with separate, always-visible values for total planned credits, the 27.25-credit graduation minimum, additional credits above the minimum, and credits below the minimum.
+- Includes an end-to-end regression of the supplied 32-course schedule: 27.00 scheduled course credits + 0.25 SP9 + 0.25 SP11 = 27.50 projected credits, or 0.25 above the minimum.
+- Displays the live arithmetic as scheduled course credits + SP9 credits + SP11 credits = projected credits.
+- Reads every value from the graduation validator, so course changes, evaluation mode, imports, saved plans, and the SP9/SP11 checkboxes recalculate the summary immediately.
+- Labels the existing bars as graduation-category progress and explains that category allocations stop at each requirement minimum even when the overall plan contains additional credits.
+- Applies the same transparent calculation to the six-page PDF export.
+- Adds focused under-minimum, exactly-at-minimum, over-minimum, checkbox-state, browser, accessibility, mobile, and PDF regressions.
+- Preserves the 27.25-credit rule, category allocations, scheduling, prerequisites, saved plans, placement, drag/drop, black-and-gold styling, and every verified curriculum record.
 
 ## v1.1.1 expanded schedule workspace
 
@@ -132,8 +143,11 @@ This package updates only the comprehensive four-year planner. It does not conta
 Start the local server, then run:
 
 ```bash
+node --test tests/credit-summary-regression.mjs
 node --test tests/semester-placement-regression.mjs
 node --test tests/auto-placement-regression.mjs
+python3 tests/browser_credit_summary.py
+python3 tests/browser_supplied_schedule_credit_summary.py
 python3 tests/browser_smoke.py
 python3 tests/browser_semester_regression.py
 python3 tests/browser_auto_placement_dragdrop.py
