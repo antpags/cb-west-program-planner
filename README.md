@@ -1,4 +1,4 @@
-# CB West Comprehensive Four-Year Planner Interface v0.8
+# CB West Comprehensive Four-Year Planner Interface v0.8.1
 
 A deployable, browser-based interface for the verified v0.7 placement, prerequisite, and Class of 2031 graduation engines.
 
@@ -43,12 +43,14 @@ This is an unofficial planning tool. It does not guarantee that a section will r
 
 ## Verification
 
-The source v0.7 engine passes its full 108-test suite. Browser smoke testing verifies load, full catalog access, valid placement, transactional rejection of an invalid prerequisite, starter-plan rendering, individual removal, MBIT controls, mobile layout, and absence of console errors.
+The source v0.7 engine passes its full 108-test suite. The v0.8.1 regression suite additionally verifies that the Timing control preserves an MP3–MP4 selection, all applicable catalog courses expose both semester variants, eligible 18-week courses can share one block across semesters in Grades 9–12, conflicts and prerequisite failures remain transactional, moves preserve credits, and responsive layouts remain free of page-level horizontal overflow. Browser coverage includes bundled Chromium and Microsoft Edge.
 
 To run the browser smoke test after starting the local server:
 
 ```bash
 python3 tests/browser_smoke.py
+python3 tests/browser_semester_regression.py
+node --test tests/semester-placement-regression.mjs
 ```
 
 Set `PLANNER_URL` if serving on another address.

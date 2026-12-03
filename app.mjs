@@ -120,6 +120,18 @@ function variantLabel(variant) {
   return `${variant.format === 'ab' ? 'A/B alternating day' : 'Daily'} · ${timing}`;
 }
 
+function syncDialogVariantFields() {
+  const course = state.activeCourse;
+  if (!course) return;
+  const variants = placementVariants(course);
+  const selectedIndex = Number($('#placement-variant').value || 0);
+  const current = variants[selectedIndex] || variants[0];
+  const offGrid = current?.format === 'off-grid';
+  $('#block-wrap').hidden = offGrid;
+  $('#variant-wrap').hidden = variants.length === 1 && offGrid;
+  $('#cycle-wrap').hidden = current?.format !== 'ab';
+}
+
 function updateDialogVariants(selectedVariant = null) {
   const course = state.activeCourse;
   if (!course) return;
@@ -129,11 +141,7 @@ function updateDialogVariants(selectedVariant = null) {
     const index = variants.findIndex(variant => variant.format === selectedVariant.format && variant.periods.join(',') === selectedVariant.periods.join(','));
     if (index >= 0) $('#placement-variant').value = String(index);
   }
-  const current = variants[Number($('#placement-variant').value || 0)];
-  const offGrid = current?.format === 'off-grid';
-  $('#block-wrap').hidden = offGrid;
-  $('#variant-wrap').hidden = variants.length === 1 && offGrid;
-  $('#cycle-wrap').hidden = current?.format !== 'ab';
+  syncDialogVariantFields();
 }
 
 function openCourseDialog(course, record = null) {
@@ -307,7 +315,7 @@ function toast(message) {
 
 function safeExport() {
   const snapshot = state.planner.snapshot();
-  return { schemaVersion: '0.8.0', shareVersion: SHARE_VERSION, savedAt: new Date().toISOString(), profile: { ...state.profile }, plan: snapshot.plan, evaluation: state.planner.evaluate() };
+  return { schemaVersion: '0.8.1', shareVersion: SHARE_VERSION, savedAt: new Date().toISOString(), profile: { ...state.profile }, plan: snapshot.plan, evaluation: state.planner.evaluate() };
 }
 function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile: state.profile, plan: state.planner.snapshot().plan })); } catch {} }
 function restore() {
@@ -382,7 +390,9 @@ function bindEvents() {
   $('#department-filter').addEventListener('change', renderCatalog);
   $('#grade-filter').addEventListener('change', renderCatalog);
   $('#course-results').addEventListener('click', event => { const button = event.target.closest('[data-course]'); if (button) openCourseDialog(courseByCode(button.dataset.course)); });
-  $('#placement-variant').addEventListener('change', () => updateDialogVariants());
+  // Do not rebuild the select on change: doing so resets a user's MP3–MP4
+  // selection to the first (MP1–MP2) option before placement is submitted.
+  $('#placement-variant').addEventListener('change', syncDialogVariantFields);
   $('#confirm-placement').addEventListener('click', confirmPlacement);
   $('#remove-course-dialog').addEventListener('click', () => { const recordId = state.editingId; $('#course-dialog').close(); state.editingId = null; if (recordId) removeRecord(recordId); });
   $('#year-board').addEventListener('click', event => { const tile = event.target.closest('[data-record]'); if (!tile) return; const record = state.planner.snapshot().plan.placements.find(item => item.id === tile.dataset.record); if (record) openCourseDialog(courseByCode(record.courseCode), record); });

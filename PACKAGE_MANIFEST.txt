@@ -1,6 +1,7 @@
 .nojekyll
 ENGINE_README.md
 README.md
+SHA256SUMS.txt
 TEST_RESULTS.txt
 _headers
 app.mjs
@@ -20,6 +21,8 @@ engine/src/integrated-planner-adapter.mjs
 index.html
 styles.css
 tests/browser_smoke.py
+tests/browser_semester_regression.py
+tests/semester-placement-regression.mjs
 tests/planner-mobile.png
 tests/planner-starter.png
 vercel.json
