@@ -46,7 +46,7 @@
         <p class="source-note">Built from the verified 219-course 2027-2028 curriculum database. Course requests remain subject to enrollment, staffing, and the master schedule.</p>
       </div>
       <div class="hero-status" aria-label="Planner capabilities">
-        <div class="status-top"><span>Planner engine</span><b>v0.9.0 interface</b></div>
+        <div class="status-top"><span>Planner engine</span><b>v1.0.0 recommendations</b></div>
         <strong class="hero-number">3</strong>
         <h2>checks, one decision</h2>
         <div class="hero-rule"></div>
@@ -77,9 +77,10 @@
         <div class="filter-grid">
           <label><span>Department</span><select id="department-filter"><option value="all">All departments</option></select></label>
           <label><span>Grade</span><select id="grade-filter"><option value="all">All grades</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option></select></label>
-          <label class="pathway-filter-wrap"><span>Pathway view</span><select id="pathway-filter"><option value="recommended">Recommended next</option><option value="eligible">Eligible now</option><option value="all">All grade courses</option></select></label>
+          <label class="pathway-filter-wrap"><span>Pathway view</span><select id="pathway-filter"><option value="recommended">Best matches</option><option value="graduation">Graduation priorities</option><option value="sequence">Next in sequence</option><option value="eligible">Eligible now</option><option value="all">All grade courses</option></select></label>
         </div>
         <p class="catalog-guidance" id="catalog-guidance">Choose a grade page to see a focused set of next-step courses.</p>
+        <section class="recommendation-insights" id="recommendation-insights" aria-label="Smart recommendation summary" hidden></section>
         <div class="course-results" id="course-results" aria-live="polite"></div>
       </aside>
 
@@ -137,7 +138,7 @@
       <button class="dialog-close" value="cancel" aria-label="Close course dialog">×</button>
       <div class="dialog-course-head"><span id="dialog-code"></span><p class="eyebrow" id="dialog-department"></p><h2 id="dialog-title"></h2><p id="dialog-meta"></p></div>
       <div class="dialog-columns">
-        <div class="course-detail-copy"><h3>Course description</h3><p id="dialog-description"></p><h3>Published prerequisite</h3><p id="dialog-prerequisite"></p><div class="course-boundary" id="dialog-boundary"></div></div>
+        <div class="course-detail-copy"><h3>Course description</h3><p id="dialog-description"></p><h3>Published prerequisite</h3><p id="dialog-prerequisite"></p><div class="course-boundary" id="dialog-boundary"></div><section class="dialog-recommendation" id="dialog-recommendation" aria-live="polite"></section></div>
         <div class="placement-form">
           <p class="eyebrow">Add to plan</p>
           <label><span>Grade</span><select id="placement-grade"></select></label>
@@ -170,6 +171,6 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v0.9.0</p></footer>
+  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v1.0.0</p></footer>
 </body>
 </html>

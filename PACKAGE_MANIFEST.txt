@@ -2,6 +2,7 @@
 ENGINE_README.md
 PACKAGE_MANIFEST.txt
 README.md
+RECOMMENDATION_LOGIC.md
 TEST_RESULTS.txt
 _headers
 app.mjs
@@ -28,6 +29,7 @@ styles.css
 tests/browser_accessibility.py
 tests/browser_pdf_visual.py
 tests/browser_semester_regression.py
+tests/browser_smart_recommendations.py
 tests/browser_smoke.py
 tests/browser_v090_experience.py
 tests/planner-mobile.png

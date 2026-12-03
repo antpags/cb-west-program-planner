@@ -1,7 +1,8 @@
 import { createComprehensivePlanner } from './engine/comprehensive-planner.mjs';
 import { loadCatalog } from './engine/catalog-adapter.mjs';
 import { placementVariants, isAvailableAtWest, isOffGridCourse, parseEligibleGrades } from './engine/placement-engine.mjs';
-import { assessPrerequisite, buildStudentContext } from './engine/integrated-planner.mjs';
+import { assessPrerequisite, buildStudentContext, findEligiblePlacements } from './engine/integrated-planner.mjs';
+import { classifyCatalogCourse } from './engine/src/catalog-mapper.mjs';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -121,15 +122,37 @@ function configurePage() {
 }
 
 function prerequisiteCodes(course) {
-  return String(course.prerequisite_course_codes || '').split(',').map(code => code.trim()).filter(Boolean);
+  const raw = course.prerequisite_course_codes;
+  if (Array.isArray(raw)) return raw.map(code => String(code).trim()).filter(Boolean);
+  return String(raw || '').split(',').map(code => code.trim()).filter(Boolean);
 }
 
-function pathwayStatus(course, grade) {
-  if (!grade) return { eligible: true, recommended: true, score: 0, label: 'Explore' };
+function recommendationContext(grade) {
+  const graduation = state.planner.evaluate().graduation;
+  const gaps = new Map(graduation.credits.categories.map(row => [row.category, Number(row.remaining || 0)]));
+  const annualGaps = new Set((graduation.annualCore?.rows || [])
+    .filter(row => Number(row.remaining || 0) > 0)
+    .map(row => `${row.subject}:${row.grade}`));
+  return { grade, graduation, gaps, annualGaps };
+}
+
+function recommendationBucket(course, grade, context) {
+  const mapped = classifyCatalogCourse(course, grade);
+  if (mapped.bucket === 'HPE 1' || mapped.bucket === 'HPE 2' || mapped.bucket === 'HPE elective') return { ...mapped, bucket: 'PE/Health' };
+  if (mapped.bucket === 'CS math eligible') {
+    return { ...mapped, bucket: (context.gaps.get('Mathematics') || 0) > 0 ? 'Mathematics' : 'Electives' };
+  }
+  return mapped;
+}
+
+function pathwayStatus(course, grade, context = grade ? recommendationContext(grade) : null) {
+  if (!grade) return { eligible: true, recommended: true, score: 0, label: 'Explore', reasons: [], placementCount: 0 };
   const snapshot = state.planner.snapshot();
   const records = [...snapshot.plan.placements, ...snapshot.plan.offGrid];
   const alreadyPlanned = records.some(record => String(record.courseCode) === String(course.course_number));
-  if (alreadyPlanned) return { eligible: false, recommended: false, score: -100, label: 'Already planned' };
+  if (alreadyPlanned) return { eligible: false, recommended: false, score: -100, label: 'Already planned', reasons: ['Already included in this plan'], placementCount: 0, alreadyPlanned: true };
+  if (!isAvailableAtWest(course)) return { eligible: false, recommended: false, score: -90, label: 'Not available at West', reasons: ['Published campus restriction'], placementCount: 0, unavailable: true };
+
   const candidate = isOffGridCourse(course)
     ? { grade, format: 'off-grid', periods: [4] }
     : { grade, format: 'daily', periods: [4] };
@@ -142,17 +165,91 @@ function pathwayStatus(course, grade) {
     earlierCodes.add(String(state.profile.startingMath));
     earlierDepartments.add('Mathematics');
   }
+
   const directContinuation = prerequisiteCodes(course).some(code => earlierCodes.has(code));
   const departmentContinuation = earlierDepartments.has(course.department);
-  const category = String(course.graduation_requirement_category || '').toLowerCase();
-  const gradeRequirement = (grade === 9 && /navigate 9/.test(category)) || /english requirement|social studies requirement/.test(category);
   const noPublishedPrerequisite = course.prerequisite_rule?.conversion_status === 'no_published_prerequisite';
   const eligible = prerequisite.eligible === true;
-  const score = (directContinuation ? 60 : 0) + (departmentContinuation ? 24 : 0) + (gradeRequirement ? 18 : 0) + (noPublishedPrerequisite ? 4 : 0);
-  const recommended = eligible && (directContinuation || departmentContinuation || gradeRequirement || (grade === 9 && noPublishedPrerequisite));
-  let label = eligible ? (directContinuation ? 'Recommended next' : departmentContinuation ? 'Continue this path' : 'Eligible now') : 'Prerequisite needed';
+  const mapped = recommendationBucket(course, grade, context);
+  const gap = Number(context.gaps.get(mapped.bucket) || 0);
+  const annualKey = mapped.annualCore ? `${mapped.annualCore.subject}:${mapped.annualCore.grade}` : '';
+  const annualPriority = Boolean(annualKey && context.annualGaps.has(annualKey));
+  const essentialGradeNine = grade === 9 && ['Navigate 9', 'Environmental Science'].includes(mapped.bucket) && gap > 0;
+  const graduationPriority = gap > 0 && mapped.bucket !== 'Electives';
+  const mustPlan = annualPriority || essentialGradeNine;
+  const placementOptions = eligible ? findEligiblePlacements(snapshot.plan, state.catalog, course.course_number, academicRecord(), { grade }) : [];
+  const placementCount = placementOptions.length;
+  const scheduleFit = isOffGridCourse(course) ? eligible : placementCount > 0;
+  const entryCourse = noPublishedPrerequisite && mapped.bucket === 'Electives';
+
+  const reasons = [];
+  if (annualPriority) reasons.push(`Fills Grade ${grade} ${mapped.annualCore.subject}`);
+  else if (essentialGradeNine) reasons.push(`Required Grade 9 ${mapped.bucket}`);
+  else if (graduationPriority) reasons.push(`Addresses ${mapped.bucket} credit gap`);
+  if (directContinuation) reasons.push('Direct next course in sequence');
+  else if (departmentContinuation) reasons.push(`Continues ${course.department}`);
+  else if (entryCourse) reasons.push('Open-entry elective');
+  if (eligible && scheduleFit && !isOffGridCourse(course)) reasons.push(`${placementCount} open placement${placementCount === 1 ? '' : 's'}`);
+  if (eligible && !scheduleFit) reasons.push('Eligible, but no open schedule slot');
+
+  let score = (mustPlan ? 100 : 0) + (directContinuation ? 70 : 0) + (graduationPriority ? 42 : 0) + (departmentContinuation ? 24 : 0) + (entryCourse ? 8 : 0) + (scheduleFit ? 12 : -20);
+  if (mapped.bucket === 'Electives') score -= 8;
+  const recommended = eligible && scheduleFit && (mustPlan || directContinuation || graduationPriority || departmentContinuation || entryCourse);
+  let label = eligible ? (mustPlan ? 'Plan priority' : directContinuation ? 'Recommended next' : graduationPriority ? 'Graduation match' : departmentContinuation ? 'Continue this path' : 'Eligible now') : 'Prerequisite needed';
+  if (eligible && !scheduleFit) label = 'Schedule full';
   if (prerequisite.status === 'approval_required' || prerequisite.missing?.some(item => ['approval', 'recommendation', 'audition', 'application', 'interview'].includes(item.category))) label = 'Approval needed';
-  return { eligible, recommended, score, label, prerequisite };
+  return { eligible, recommended, score, label, prerequisite, reasons, placementCount, scheduleFit, directContinuation, departmentContinuation, graduationPriority, mustPlan, entryCourse, bucket: mapped.bucket };
+}
+
+function curateRecommended(items, limit = 36) {
+  const sorted = [...items].filter(item => item.path.recommended).sort((a, b) => b.path.score - a.path.score || a.course.course_name.localeCompare(b.course.course_name));
+  const selected = [];
+  const selectedCodes = new Set();
+  const bucketCounts = new Map();
+  const departmentStarters = new Set();
+  const add = item => { selected.push(item); selectedCodes.add(String(item.course.course_number)); bucketCounts.set(item.path.bucket, (bucketCounts.get(item.path.bucket) || 0) + 1); };
+
+  for (const item of sorted) {
+    if (item.path.mustPlan || item.path.directContinuation) add(item);
+    if (selected.length >= limit) break;
+  }
+  for (const item of sorted) {
+    if (selectedCodes.has(String(item.course.course_number))) continue;
+    const cap = item.path.bucket === 'PE/Health' ? 5 : item.path.bucket === 'Mathematics' ? 6 : 4;
+    if ((bucketCounts.get(item.path.bucket) || 0) < cap) add(item);
+    if (selected.length >= limit) break;
+  }
+  for (const item of sorted) {
+    if (selectedCodes.has(String(item.course.course_number)) || !item.path.entryCourse || departmentStarters.has(item.course.department)) continue;
+    departmentStarters.add(item.course.department); add(item);
+    if (selected.length >= limit) break;
+  }
+  return selected.sort((a, b) => b.path.score - a.path.score || a.course.department.localeCompare(b.course.department) || a.course.course_name.localeCompare(b.course.course_name));
+}
+
+function renderRecommendationInsights(items, targetGrade, pathway, context) {
+  const node = $('#recommendation-insights');
+  if (!node) return;
+  if (!targetGrade || pathway === 'all') { node.hidden = true; return; }
+  const strong = pathway === 'recommended'
+    ? curateRecommended(items).length
+    : items.filter(item => item.path.recommended && item.path.scheduleFit).length;
+  const eligible = items.filter(item => item.path.eligible).length;
+  const sequence = items.filter(item => item.path.directContinuation && item.path.scheduleFit).length;
+  const annual = [...context.annualGaps].filter(key => key.endsWith(`:${targetGrade}`)).map(key => key.split(':')[0]);
+  const gaps = [...context.gaps.entries()].filter(([category, remaining]) => remaining > 0 && category !== 'Electives' && category !== 'Success Plan').slice(0, 4);
+  const focus = annual.length
+    ? `First protect this year's ${annual.join(' and ')} requirement${annual.length === 1 ? '' : 's'}.`
+    : gaps.length
+      ? `The largest open requirement is ${gaps.sort((a, b) => b[1] - a[1])[0][0]}.`
+      : 'Core credit categories are currently covered; continue sequences or explore electives.';
+  node.hidden = false;
+  node.innerHTML = `<div><span>Smart match summary</span><strong>${strong}</strong><small>strong match${strong === 1 ? '' : 'es'}</small></div><div><span>Eligible now</span><strong>${eligible}</strong><small>courses for Grade ${targetGrade}</small></div><div><span>Sequence options</span><strong>${sequence}</strong><small>direct next steps</small></div><p><b>Planning focus</b>${esc(focus)}</p>`;
+}
+
+function pathReasonHtml(path) {
+  const reasons = path.reasons?.slice(0, 3) || [];
+  return reasons.length ? `<ul class="course-reasons">${reasons.map(reason => `<li>${esc(reason)}</li>`).join('')}</ul>` : '';
 }
 
 function renderCatalog() {
@@ -161,34 +258,46 @@ function renderCatalog() {
   const grade = ACTIVE_GRADE ? String(ACTIVE_GRADE) : $('#grade-filter').value;
   const targetGrade = grade === 'all' ? null : Number(grade);
   const pathway = $('#pathway-filter').value;
-  let matching = state.catalog.courses.map(course => ({ course, path: pathwayStatus(course, targetGrade) })).filter(({ course, path }) => {
+  const context = targetGrade ? recommendationContext(targetGrade) : null;
+  const candidates = state.catalog.courses.filter(course => {
     if (department !== 'all' && course.department !== department) return false;
     if (grade !== 'all' && !eligibleGrades(course).includes(Number(grade))) return false;
     const haystack = `${course.course_number} ${course.course_name} ${course.department}`.toLowerCase();
-    if (query && !haystack.includes(query)) return false;
-    if (!query && pathway === 'recommended' && !path.recommended) return false;
-    if (!query && pathway === 'eligible' && !path.eligible) return false;
-    return true;
+    return !query || haystack.includes(query);
   });
+  let matching = candidates.map(course => ({ course, path: pathwayStatus(course, targetGrade, context) }));
+  const allAssessed = matching;
+  if (!query) {
+    if (pathway === 'recommended') matching = curateRecommended(matching);
+    if (pathway === 'graduation') matching = matching.filter(({ path }) => path.eligible && path.scheduleFit && path.graduationPriority);
+    if (pathway === 'sequence') matching = matching.filter(({ path }) => path.eligible && path.scheduleFit && (path.directContinuation || path.departmentContinuation));
+    if (pathway === 'eligible') matching = matching.filter(({ path }) => path.eligible && path.scheduleFit);
+  }
   matching.sort((a, b) => b.path.score - a.path.score || a.course.department.localeCompare(b.course.department) || a.course.course_name.localeCompare(b.course.course_name));
   $('#catalog-count').textContent = matching.length;
   const maxVisible = pathway === 'recommended' && !query ? 36 : 120;
   const visible = matching.slice(0, maxVisible);
-  $('#course-results').innerHTML = visible.length ? visible.map(({ course, path }) => `
-    <button class="course-card ${path.eligible ? '' : 'course-card-blocked'}" type="button" data-course="${esc(course.course_number)}">
-      <div><small>${esc(course.department)}${isAvailableAtWest(course) ? '' : ' · NOT AVAILABLE AT WEST'}</small><strong>${esc(course.course_name)}</strong><p>#${esc(course.course_number)} · ${esc(course.duration_label)} · ${fmt(course.credits)} credit${Number(course.credits) === 1 ? '' : 's'}</p><em>${esc(path.label)}</em></div>
+  $('#course-results').innerHTML = visible.length ? visible.map(({ course, path }) => {
+    const missing = !path.eligible && path.prerequisite?.missing?.length ? truncate(path.prerequisite.missing[0].label, 92) : '';
+    return `<button class="course-card ${path.eligible && path.scheduleFit ? '' : 'course-card-blocked'} ${path.mustPlan ? 'course-card-priority' : ''}" type="button" data-course="${esc(course.course_number)}">
+      <div><small>${esc(course.department)}${isAvailableAtWest(course) ? '' : ' · NOT AVAILABLE AT WEST'}</small><strong>${esc(course.course_name)}</strong><p>#${esc(course.course_number)} · ${esc(course.duration_label)} · ${fmt(course.credits)} credit${Number(course.credits) === 1 ? '' : 's'}</p>${pathReasonHtml(path)}${missing ? `<span class="course-missing">Needs: ${esc(missing)}</span>` : ''}<em>${esc(path.label)}</em></div>
       <span>${esc(course.eligible_grades)}</span>
-    </button>`).join('') + (matching.length > visible.length ? `<p class="course-empty">Showing the first ${visible.length} results. Refine the search to narrow ${matching.length} matches.</p>` : '') : '<div class="course-empty">No courses match those filters.</div>';
+    </button>`;
+  }).join('') + (matching.length > visible.length ? `<p class="course-empty">Showing the first ${visible.length} results. Refine the search to narrow ${matching.length} matches.</p>` : '') : '<div class="course-empty">No courses match this view. Try Eligible now or All grade courses to broaden the list.</div>';
   const gradeText = targetGrade ? `Grade ${targetGrade}` : 'all four grades';
   $('#catalog-guidance').textContent = query
-    ? `Search results across ${gradeText}; prerequisite checks still run before placement.`
+    ? `Search results across ${gradeText}; each card explains eligibility and plan fit.`
     : pathway === 'recommended'
-      ? `Focused next steps for ${gradeText}, based on earlier planned courses and published prerequisites.`
-      : pathway === 'eligible'
-        ? `Courses currently eligible for ${gradeText}; placement and conflicts are checked when added.`
-        : `Complete course access for ${gradeText}, including choices that still need prerequisites or approval.`;
+      ? `Best matches for ${gradeText}, ranked by graduation needs, course sequence, prerequisites, and open schedule space.`
+      : pathway === 'graduation'
+        ? `Eligible courses that address an open graduation category for ${gradeText}.`
+        : pathway === 'sequence'
+          ? `Eligible continuations connected to courses already completed or planned.`
+          : pathway === 'eligible'
+            ? `Courses currently eligible and placeable for ${gradeText}.`
+            : `Complete course access for ${gradeText}, including choices that still need prerequisites or approval.`;
+  renderRecommendationInsights(allAssessed, targetGrade, pathway, context);
 }
-
 function variantLabel(variant) {
   if (variant.format === 'off-grid') return 'Off-grid / outside normal block load';
   const timing = variant.periods.map(mp => `MP${mp}`).join('–');
@@ -242,7 +351,20 @@ function openCourseDialog(course, record = null) {
   const offGridRecord = record?.format === 'off-grid';
   $('#confirm-placement').disabled = offGridRecord;
   $('.form-help').textContent = offGridRecord ? 'Off-grid records can be removed from the plan and added again with new details.' : 'The engine checks eligibility and conflicts before changing the plan.';
+  renderDialogRecommendation();
   $('#course-dialog').showModal();
+}
+
+function renderDialogRecommendation() {
+  const node = $('#dialog-recommendation');
+  if (!node || !state.activeCourse) return;
+  const grade = Number($('#placement-grade').value || ACTIVE_GRADE || eligibleGrades(state.activeCourse)[0]);
+  const path = pathwayStatus(state.activeCourse, grade, recommendationContext(grade));
+  const missing = path.prerequisite?.missing || [];
+  const reasons = path.reasons?.filter(reason => !/open placement/.test(reason)) || [];
+  const statusClass = path.eligible && path.scheduleFit ? 'good' : path.eligible ? 'warn' : 'blocked';
+  node.className = `dialog-recommendation ${statusClass}`;
+  node.innerHTML = `<div><span>Recommendation check</span><strong>${esc(path.label)}</strong></div>${reasons.length ? `<ul>${reasons.map(reason => `<li>${esc(reason)}</li>`).join('')}</ul>` : ''}${missing.length ? `<p><b>Before selecting this course:</b> ${esc(missing.slice(0, 3).map(item => item.label).join(' '))}</p>` : path.eligible && path.scheduleFit ? `<p>${path.placementCount} schedule placement${path.placementCount === 1 ? '' : 's'} currently fit this Grade ${grade} plan.</p>` : '<p>Review timing and available schedule space before adding this course.</p>'}`;
 }
 
 function placementRequest() {
@@ -547,6 +669,7 @@ function bindEvents() {
   // Do not rebuild the select on change: doing so resets a user's MP3–MP4
   // selection to the first (MP1–MP2) option before placement is submitted.
   $('#placement-variant').addEventListener('change', syncDialogVariantFields);
+  $('#placement-grade').addEventListener('change', renderDialogRecommendation);
   $('#confirm-placement').addEventListener('click', confirmPlacement);
   $('#remove-course-dialog').addEventListener('click', () => { const recordId = state.editingId; $('#course-dialog').close(); state.editingId = null; if (recordId) removeRecord(recordId); });
   $('#year-board').addEventListener('click', event => { const tile = event.target.closest('[data-record]'); if (!tile) return; const record = state.planner.snapshot().plan.placements.find(item => item.id === tile.dataset.record); if (record) openCourseDialog(courseByCode(record.courseCode), record); });

@@ -1,6 +1,6 @@
-# CB West Comprehensive Four-Year Planner v0.9.0
+# CB West Comprehensive Four-Year Planner v1.0.0
 
-A deployable, browser-based planner for the CB West Class of 2031. This release keeps the verified placement, prerequisite, credit, and graduation engines from v0.8.1 while adding a guided, multi-page student experience and a student-friendly PDF export.
+A deployable, browser-based planner for the CB West Class of 2031. This release keeps the verified placement, prerequisite, credit, graduation, saved-plan, and PDF features from v0.9.0 while replacing basic course narrowing with explainable, plan-aware recommendations.
 
 ## Start locally
 
@@ -25,9 +25,34 @@ Every page reads and writes the same browser-local plan, so students can move be
 
 ## New student experience
 
+### Smart, explainable course recommendations
+
+Each grade page opens in **Best matches** mode. Every candidate is evaluated against:
+
+- courses already planned in earlier grades or earlier marking periods;
+- the documented starting-mathematics course and grade;
+- the verified machine-readable prerequisite rule;
+- direct prerequisite-to-next-course sequence links;
+- department continuity;
+- the live Class of 2031 graduation audit, including annual English and Social Studies gaps;
+- actual open schedule placements in the current four-block, four-marking-period plan; and
+- CB West availability restrictions.
+
+The course cards explain why a choice appears, such as **Fills Grade 9 English**, **Direct next course in sequence**, **Addresses Mathematics credit gap**, or **Open-entry elective**. Blocked search results show the first missing prerequisite instead of silently disappearing. The course dialog repeats the recommendation status and missing steps before placement.
+
+Students can switch among five views:
+
+- **Best matches** — a curated, balanced list of the strongest plan-aware options;
+- **Graduation priorities** — eligible, placeable courses that address an open credit category;
+- **Next in sequence** — direct prerequisite continuations and established department pathways;
+- **Eligible now** — every course that currently passes prerequisite and schedule-fit checks; and
+- **All grade courses** — the complete grade catalog, including blocked and approval-dependent options.
+
+The summary above the course list reports curated matches, currently eligible courses, direct sequence options, and the most important planning focus for that grade.
+
 ### Progressive course narrowing
 
-Grade pages open in **Recommended next** mode. Recommendations use the selected grade, earlier planned courses, the starting-mathematics profile, published prerequisite rules, and department continuity. Students can switch to **Eligible now** or **All grade courses**, and searching always reaches the full grade catalog. Final placement still runs through the unchanged prerequisite and placement engines.
+Searching always reaches the full grade catalog. Recommendation ranking never bypasses validation: final placement still runs through the unchanged prerequisite and placement engines.
 
 ### Saved plans
 
@@ -79,6 +104,7 @@ node --test tests/semester-placement-regression.mjs
 python3 tests/browser_smoke.py
 python3 tests/browser_semester_regression.py
 python3 tests/browser_v090_experience.py
+python3 tests/browser_smart_recommendations.py
 python3 tests/browser_accessibility.py
 python3 tests/browser_pdf_visual.py
 ```

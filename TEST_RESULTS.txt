@@ -1,12 +1,28 @@
-CB West Comprehensive Four-Year Planner v0.9.0
+CB West Comprehensive Four-Year Planner v1.0.0
 Verification date: 2026-12-03
 
-Preservation checks
+Preservation and static-integrity checks
 - Source catalog: PASS (219 curriculum records)
 - Graduation requirement total: PASS (27.25 credits)
-- Curriculum JSON parses successfully: PASS
-- Original placement, prerequisite, graduation, and adapter engine files: unchanged from v0.8.1
+- Curriculum and requirement JSON parse: PASS
+- Unique DOM IDs on all six entry pages: PASS
+- v1.0.0 interface labels on all six entry pages: PASS
+- Placement, prerequisite, graduation, and adapter engine modules: syntax PASS
 - Separate Mathematics Pathways website: not included and not modified
+
+Smart recommendation checks
+- Best matches is narrower than the full grade catalog: PASS
+- Recommendation summary displays curated matches, eligible courses, sequence options, and planning focus: PASS
+- Annual core and Grade 9 required-course priorities: PASS
+- Starting-mathematics input produces verified direct sequence recommendations: PASS
+- Graduation priorities filter: PASS
+- Next in sequence filter: PASS
+- Eligible now requires both prerequisite eligibility and an open schedule placement: PASS
+- Search exposes blocked courses with a concrete missing-prerequisite explanation: PASS
+- Course dialog explains recommendation status and missing steps before placement: PASS
+- Already-planned courses leave the recommendation list: PASS
+- Focused recommendations remain available on Grades 9, 10, 11, and 12 with a populated plan: PASS
+- No empty off-grid panel appears when no off-grid courses are planned: PASS
 
 Node and engine regression
 - Semester placement regression: PASS (8/8)
@@ -19,31 +35,25 @@ Node and engine regression
 
 Browser regression
 - Existing browser smoke suite: PASS
-- Focused semester-placement suite: PASS
-- v0.9.0 page, pathway, persistence, and PDF suite: PASS
-- Grade 9, 10, 11, and 12 each load as a distinct focused page: PASS
-- Comprehensive plan page displays all four years: PASS
-- Recommended view is narrower than the full grade catalog: PASS
-- Search still exposes blocked courses with prerequisite guidance: PASS
-- Named plan save, clear, reopen, and continue flow: PASS
-- Saved state follows the student across grade pages: PASS
+- Focused semester-placement suite: PASS in Chromium and Microsoft Edge
+- v0.9 page, persistence, saved-plan, search, and PDF compatibility suite: PASS
+- New v1.0 smart-recommendation suite: PASS
+- Named plan save, clear, reopen, and cross-page continuation: PASS
 - Export PDF invokes print/PDF rather than JSON download: PASS
-- Chromium: PASS
-- Microsoft Edge: PASS
 - Console and page errors: 0
 
 Responsive and accessibility regression
-- Desktop, tablet, and mobile widths: PASS
-- Page-level horizontal overflow at 390, 768, and 1440 pixels: none
-- Unique DOM IDs on all six entry pages: PASS
+- Desktop and mobile planner views: PASS
+- Page-level horizontal overflow at tested widths: none
 - Buttons and form controls have accessible names: PASS
 - Images have alt attributes: PASS
-- Skip link is first keyboard focus target: PASS
+- Skip link is the first keyboard focus target: PASS
+- Accessibility semantics and keyboard checks on all six pages: PASS
 
 PDF verification
 - Representative starter-plan PDF generated in headless Chromium: PASS
 - PDF pages: 6
-- Page size: US Letter (612 x 792 pt)
+- Page size: US Letter
 - Fonts embedded: PASS
 - Cover, four grade pages, and graduation audit page: PASS
 - Rendered page review: no clipping, overlap, black squares, or broken glyphs
@@ -53,5 +63,6 @@ Primary test files
 - tests/browser_smoke.py
 - tests/browser_semester_regression.py
 - tests/browser_v090_experience.py
+- tests/browser_smart_recommendations.py
 - tests/browser_accessibility.py
 - tests/browser_pdf_visual.py
