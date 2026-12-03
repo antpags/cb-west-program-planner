@@ -1,0 +1,28 @@
+CB West Comprehensive Four-Year Planner Interface v0.8
+Verification date: 2026-12-03
+
+Source engine validation
+- Prerequisite rule structure: PASS (219 courses; 136 verified rules; 80 no-published-prerequisite; 3 separately handled)
+- Prerequisite behavior: PASS (15 tests)
+- Placement engine: PASS (18 tests)
+- Integrated eligibility and placement: PASS (19 tests)
+- Real catalog: PASS (219 records; 545 normalized variants; 0 unmapped)
+- Graduation validator and adapters: PASS (40 tests)
+- Comprehensive three-engine integration: PASS (16 tests)
+- Full v0.7 npm test command: PASS
+
+Interface validation
+- JavaScript syntax: PASS
+- Catalog and requirements JSON parsing: PASS
+- Full 219-course catalog rendering: PASS
+- Valid course addition: PASS
+- Invalid-prerequisite transaction leaves plan unchanged: PASS
+- Individual course removal: PASS
+- Starter-plan rendering and live credit audit: PASS
+- Standard/MBIT profile controls: PASS
+- 390px mobile page-level overflow check: PASS
+- Console and page errors: 0
+
+Artifacts
+- tests/planner-starter.png
+- tests/planner-mobile.png

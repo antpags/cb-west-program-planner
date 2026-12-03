@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0.0",
+  "cohort": "Class of 2031",
+  "academic_year": "2027-2028",
+  "source": {
+    "document": "ProgramofStudies2027-2028-FINALforWEBSITE-REVA.pdf",
+    "graduation_table_pdf_page": 8,
+    "graduation_table_printed_page": 4,
+    "success_plan_and_act158_pdf_page": 6,
+    "success_plan_and_act158_printed_page": 2
+  },
+  "total_credits": 27.25,
+  "annual_core": {
+    "English": {"minimum_per_grade": 1.0, "grades": [9, 10, 11, 12]},
+    "Social Studies": {"minimum_per_grade": 1.0, "grades": [9, 10, 11, 12]}
+  },
+  "computer_science_math_credit_cap": 1.0,
+  "success_plan": {
+    "total_credits": 0.5,
+    "components": {
+      "SP9": {"credits": 0.25},
+      "SP11": {"credits": 0.25}
+    }
+  },
+  "act158_pathways": [
+    "keystone_proficiency",
+    "keystone_composite",
+    "career_and_technical_education",
+    "alternative_assessment",
+    "evidence_based"
+  ],
+  "tracks": {
+    "standard": {
+      "label": "Diploma",
+      "minimums": {
+        "English": 4.0,
+        "Mathematics": 4.0,
+        "Environmental Science": 1.0,
+        "Life Science": 1.0,
+        "Physical Science": 1.0,
+        "Social Studies": 4.0,
+        "Navigate 9": 0.5,
+        "Electives": 9.25,
+        "PE/Health": 1.5,
+        "Personal Finance": 0.5,
+        "Success Plan": 0.5
+      },
+      "hpe_components": {
+        "HPE 1": 0.5,
+        "HPE 2": 0.5,
+        "HPE elective": 0.5
+      }
+    },
+    "mbit": {
+      "label": "MBIT/Diploma",
+      "minimums": {
+        "English": 4.0,
+        "Mathematics": 4.0,
+        "Environmental Science": 1.0,
+        "Life Science": 1.0,
+        "Physical Science": 1.0,
+        "Social Studies": 4.0,
+        "Navigate 9": 0.5,
+        "Electives": 10.25,
+        "PE/Health": 0.5,
+        "Personal Finance": 0.5,
+        "Success Plan": 0.5
+      },
+      "hpe_components": {
+        "HPE 1": 0.5,
+        "HPE 2": 0.0,
+        "HPE elective": 0.0
+      },
+      "requires_continuous_mbit_through_graduation_confirmation": true
+    }
+  }
+}
