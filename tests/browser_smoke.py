@@ -34,19 +34,16 @@ def main():
         # Valid placement.
         page.fill("#course-search", "Navigate 9")
         page.locator('[data-course="9000"]').click()
-        page.locator("#confirm-placement").click()
         page.wait_for_timeout(200)
         assert page.locator(".course-tile").count() == 1
 
         # Invalid prerequisite must be transactional.
         page.fill("#course-search", "Calculus BC")
         page.locator('[data-course="2200"]').click()
-        page.locator("#confirm-placement").click()
         page.wait_for_timeout(200)
         assert page.locator("#message-dialog").is_visible()
         assert page.locator(".course-tile").count() == 1
         page.locator("#message-close").click()
-        page.locator("#course-dialog .dialog-close").click()
 
         # Individual record removal.
         page.locator('.course-tile[data-record]').click()

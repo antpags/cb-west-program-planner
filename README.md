@@ -1,6 +1,16 @@
-# CB West Comprehensive Four-Year Planner v1.0.2
+# CB West Comprehensive Four-Year Planner v1.1.0
 
-A deployable, browser-based planner for the CB West Class of 2031. This release preserves the verified placement, prerequisite, credit, graduation, saved-plan, PDF, and five-view recommendation features while making the Course Library and active planner usable side by side.
+A deployable, browser-based planner for the CB West Class of 2031. This release preserves the verified placement, prerequisite, credit, graduation, saved-plan, PDF, recommendation, and dual-pane features while adding automatic valid placement and exact-cell drag/drop scheduling.
+
+## v1.1.0 smart placement workspace
+
+- Selecting a course now finds and commits the best currently valid grade, block, marking-period/semester, and A/B slot.
+- Compatible partial courses are packed into an already-used block before the planner opens a new block (for example, fall/spring or A/B partners).
+- Course cards can be dragged to an exact schedule cell. The cell determines grade, block, marking period, and—when applicable—A/B cycle.
+- Existing schedule tiles can be dragged to move them transactionally.
+- Green/red target feedback and an accessible live status explain valid and invalid drops.
+- **Details** opens the complete course description and the original keyboard-accessible manual placement controls.
+- Invalid prerequisites, grade restrictions, duration rules, conflicts, and AP Calculus MP2-MP4 rules still leave the plan unchanged.
 
 ## v1.0.2 dual-pane planning workspace
 
@@ -114,8 +124,10 @@ Start the local server, then run:
 
 ```bash
 node --test tests/semester-placement-regression.mjs
+node --test tests/auto-placement-regression.mjs
 python3 tests/browser_smoke.py
 python3 tests/browser_semester_regression.py
+python3 tests/browser_auto_placement_dragdrop.py
 python3 tests/browser_v090_experience.py
 python3 tests/browser_smart_recommendations.py
 python3 tests/browser_accessibility.py

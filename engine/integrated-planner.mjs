@@ -139,6 +139,30 @@ export function findEligiblePlacements(plan, catalog, courseCode, baseStudent = 
     .filter(result => result.ok);
 }
 
+// Return a deterministic, prerequisite-safe default instead of making the UI
+// ask a student to choose a block and semester for every course.  The ranking
+// deliberately packs compatible partial courses into an already-used block
+// before opening a new block (for example, fall/spring or A/B partners).
+export function findAutoPlacement(plan, catalog, courseCode, baseStudent = {}, request = {}) {
+  const options = findEligiblePlacements(plan, catalog, courseCode, baseStudent, request);
+  if (options.length <= 1) return options[0] ?? null;
+  const placements = plan.placements ?? [];
+  const cellsInSameBlock = candidate => placements.reduce((total, existing) => {
+    if (existing.format === 'off-grid' || existing.grade !== candidate.grade || existing.block !== candidate.block) return total;
+    return total + (existing.periods?.length ?? 0) * (existing.cycles?.length ?? 0);
+  }, 0);
+  const cycleRank = candidate => candidate.cycles?.[0] === 'B' ? 1 : 0;
+  return [...options].sort((left, right) => {
+    const a = left.placement.candidate;
+    const b = right.placement.candidate;
+    return cellsInSameBlock(b) - cellsInSameBlock(a)
+      || a.block - b.block
+      || Math.min(...a.periods) - Math.min(...b.periods)
+      || cycleRank(a) - cycleRank(b)
+      || a.periods.length - b.periods.length;
+  })[0];
+}
+
 export function validatePlan(plan, catalog, baseStudent = {}) {
   const results = [];
   for (const placement of plan.placements ?? []) {

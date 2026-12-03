@@ -46,7 +46,7 @@
         <p class="source-note">Built from the verified 219-course 2027-2028 curriculum database. Course requests remain subject to enrollment, staffing, and the master schedule.</p>
       </div>
       <div class="hero-status" aria-label="Planner capabilities">
-        <div class="status-top"><span>Planner engine</span><b>v1.0.2 dual-pane workspace</b></div>
+        <div class="status-top"><span>Planner engine</span><b>v1.1.0 smart placement workspace</b></div>
         <strong class="hero-number">3</strong>
         <h2>checks, one decision</h2>
         <div class="hero-rule"></div>
@@ -98,8 +98,9 @@
           </div>
         </div>
         <div class="schedule-legend" aria-label="Schedule legend">
-          <span><i class="legend-daily"></i>Daily</span><span><i class="legend-ab"></i>A/B</span><span><i class="legend-off"></i>Off-grid</span><span><b>MP</b> Marking period</span>
+          <span><i class="legend-daily"></i>Daily</span><span><i class="legend-ab"></i>A/B</span><span><i class="legend-off"></i>Off-grid</span><span><b>MP</b> Marking period</span><span class="drag-hint">Drag a course to an exact cell</span>
         </div>
+        <div class="drop-status" id="drop-status" role="status" aria-live="polite">Drag courses to exact schedule cells, or use Auto-place and Details without dragging.</div>
         <div class="year-board" id="year-board"></div>
         <section class="off-grid-panel" id="off-grid-panel" hidden><div><p class="eyebrow">Beyond the block grid</p><h3>Off-grid experiences</h3></div><div id="off-grid-list"></div></section>
       </section>
@@ -142,7 +143,7 @@
       <div class="dialog-columns">
         <div class="course-detail-copy"><h3>Course description</h3><p id="dialog-description"></p><h3>Published prerequisite</h3><p id="dialog-prerequisite"></p><div class="course-boundary" id="dialog-boundary"></div><section class="dialog-recommendation" id="dialog-recommendation" aria-live="polite"></section></div>
         <div class="placement-form">
-          <p class="eyebrow">Add to plan</p>
+          <p class="eyebrow">Manual placement</p>
           <label><span>Grade</span><select id="placement-grade"></select></label>
           <label id="block-wrap"><span>Block</span><select id="placement-block"><option value="1">Block 1</option><option value="2">Block 2</option><option value="3">Block 3</option><option value="4">Block 4</option></select></label>
           <label id="variant-wrap"><span>Timing</span><select id="placement-variant"></select></label>
@@ -150,7 +151,7 @@
           <label><span>Expected / final grade</span><select id="placement-expected"><option>A</option><option>A-</option><option selected>B</option><option>B-</option><option>C+</option><option>C</option></select></label>
           <button class="button button-gold" id="confirm-placement" value="default" type="button">Add course</button>
           <button class="remove-course-button" id="remove-course-dialog" type="button" hidden>Remove this course</button>
-          <p class="form-help">The engine checks eligibility and conflicts before changing the plan.</p>
+          <p class="form-help">Auto-place is the default. These controls provide an accessible manual alternative; every change still checks eligibility and conflicts.</p>
         </div>
       </div>
     </form>
@@ -173,6 +174,6 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v1.0.2</p></footer>
+  <footer><div class="brand"><img src="assets/w-logo.png" alt="" width="40" height="40"><span><strong>CB West</strong><small>Four-Year Planner</small></span></div><p>Class of 2031 · 2027-2028 verified curriculum rules · Planner interface v1.1.0</p></footer>
 </body>
 </html>

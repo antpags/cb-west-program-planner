@@ -1,4 +1,4 @@
-# Smart Recommendation Logic — v1.0.2
+# Smart Recommendation Logic — v1.1.0
 
 The recommendation layer prioritizes courses; it does not replace the planner's prerequisite, placement, or graduation validators.
 
@@ -36,11 +36,11 @@ Courses already planned are removed from recommendation views. Courses unavailab
 
 ## Explanations
 
-Each recommended card can show up to three reasons. Search results remain comprehensive and, for a blocked course, display the first verified missing prerequisite. Opening a course shows the full recommendation state and up to three missing prerequisite items before the student attempts placement.
+Each recommended card can show up to three reasons. Search results remain comprehensive and, for a blocked course, display the first verified missing prerequisite. Selecting the main course action auto-places the best valid option. **Details** shows the full recommendation state, missing prerequisite items, and manual placement controls.
 
 ## Boundaries
 
 - A planned earlier-grade course is treated as projected preparation when the planner is in projected mode.
 - The only pre-high-school academic input in this interface is the documented starting-mathematics course and grade.
 - Recommendations cannot predict staffing, enrollment, the master schedule, or whether a section will run.
-- The final Add course action remains transactional: failed prerequisite or conflict checks do not change the plan.
+- Auto-placement, drag/drop, and manual placement remain transactional: failed prerequisite, grade, duration, or conflict checks do not change the plan.

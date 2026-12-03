@@ -117,7 +117,11 @@ export function normalizePlacement(course, request = {}) {
 
   const block = asNumber(request.block, 'block');
   if (!BLOCKS.includes(block)) throw new RangeError('block must be 1, 2, 3, or 4.');
-  const cycle = normalizedCycle(request.cycle);
+  // Normalized placement records store `cycles`, while new UI requests use
+  // `cycle`. Accept either shape so B-day records remain B-day records when
+  // they are revalidated, ranked, moved, or restored from a saved plan.
+  const storedCycle = variant.format === 'ab' ? request.cycles?.[0] : null;
+  const cycle = normalizedCycle(request.cycle ?? storedCycle);
   if (variant.format === 'daily' && cycle) throw new RangeError('A daily course occupies both cycles; do not supply cycle.');
   const cycles = variant.format === 'daily' ? ['A', 'B'] : [cycle ?? 'A'];
   return {

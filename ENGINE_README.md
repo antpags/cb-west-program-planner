@@ -75,6 +75,7 @@ console.log(add.evaluation.graduation.credits.categories);
 
 - `validateComprehensivePlan(...)` — validates an existing plan without creating a stateful engine.
 - `toGraduationPlan(plan, profile)` — converts placement-engine records to graduation-validator course instances.
+- `findAutoPlacement(...)` — returns the best prerequisite-safe open placement, packing compatible semester or A/B partners before opening another block.
 
 ## Unified outcome rules
 

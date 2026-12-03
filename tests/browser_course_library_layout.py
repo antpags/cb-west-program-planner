@@ -90,14 +90,12 @@ def assert_dual_pane(page, width, height, screenshot_name):
     assert final_geometry["cardTop"] >= final_geometry["panelTop"] - 1, final_geometry
     assert final_geometry["cardBottom"] <= final_geometry["panelBottom"] - 8, final_geometry
 
-    # Ctrl+K, filtering, keyboard selection, placement, and the visible schedule remain intact.
+    # Ctrl+K, filtering, keyboard auto-placement, and the visible schedule remain intact.
     page.locator("body").press("Control+k")
     assert page.locator("#course-search").evaluate("node => document.activeElement === node")
     page.fill("#course-search", "Navigate 9")
     page.locator('[data-course="9000"]').focus()
     page.locator('[data-course="9000"]').press("Enter")
-    assert page.locator("#course-dialog").get_attribute("open") is not None
-    page.locator("#confirm-placement").click()
     page.wait_for_timeout(250)
     assert page.locator(".course-tile").count() == 1
     post_add = pane_metrics(page)

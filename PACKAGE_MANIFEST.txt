@@ -27,7 +27,9 @@ grade-12.html
 grade-9.html
 index.html
 styles.css
+tests/auto-placement-regression.mjs
 tests/browser_accessibility.py
+tests/browser_auto_placement_dragdrop.py
 tests/browser_course_library_layout.py
 tests/browser_pdf_visual.py
 tests/browser_semester_regression.py

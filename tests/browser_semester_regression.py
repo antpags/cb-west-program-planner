@@ -23,7 +23,7 @@ def ready_page(browser, viewport, errors):
 
 def open_course(page, code, search):
     page.fill("#course-search", search)
-    page.locator(f'[data-course="{code}"]').click()
+    page.locator(f'[data-course-details="{code}"]').click()
 
 
 def add_course(page, code, search, grade, variant, block=1):

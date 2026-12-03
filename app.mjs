@@ -1,7 +1,7 @@
 import { createComprehensivePlanner } from './engine/comprehensive-planner.mjs';
 import { loadCatalog } from './engine/catalog-adapter.mjs';
 import { placementVariants, isAvailableAtWest, isOffGridCourse, parseEligibleGrades } from './engine/placement-engine.mjs';
-import { assessPrerequisite, buildStudentContext, findEligiblePlacements } from './engine/integrated-planner.mjs';
+import { assessPrerequisite, buildStudentContext, findAutoPlacement, findEligiblePlacements } from './engine/integrated-planner.mjs';
 import { classifyCatalogCourse } from './engine/src/catalog-mapper.mjs';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -281,10 +281,13 @@ function renderCatalog() {
   const visible = matching;
   $('#course-results').innerHTML = visible.length ? visible.map(({ course, path }) => {
     const missing = !path.eligible && path.prerequisite?.missing?.length ? truncate(path.prerequisite.missing[0].label, 92) : '';
-    return `<button class="course-card ${path.eligible && path.scheduleFit ? '' : 'course-card-blocked'} ${path.mustPlan ? 'course-card-priority' : ''}" type="button" data-course="${esc(course.course_number)}">
-      <div><small>${esc(course.department)}${isAvailableAtWest(course) ? '' : ' · NOT AVAILABLE AT WEST'}</small><strong>${esc(course.course_name)}</strong><p>#${esc(course.course_number)} · ${esc(course.duration_label)} · ${fmt(course.credits)} credit${Number(course.credits) === 1 ? '' : 's'}</p>${pathReasonHtml(path)}${missing ? `<span class="course-missing">Needs: ${esc(missing)}</span>` : ''}<em>${esc(path.label)}</em></div>
-      <span>${esc(course.eligible_grades)}</span>
-    </button>`;
+    const canDrag = isAvailableAtWest(course) && !isOffGridCourse(course);
+    return `<article class="course-card ${path.eligible && path.scheduleFit ? '' : 'course-card-blocked'} ${path.mustPlan ? 'course-card-priority' : ''}" data-drag-course="${esc(course.course_number)}" draggable="${canDrag}">
+      <button class="course-card-main" type="button" data-course="${esc(course.course_number)}" aria-label="Auto-place ${esc(course.course_name)}">
+        <span><small>${esc(course.department)}${isAvailableAtWest(course) ? '' : ' · NOT AVAILABLE AT WEST'}</small><strong>${esc(course.course_name)}</strong><p>#${esc(course.course_number)} · ${esc(course.duration_label)} · ${fmt(course.credits)} credit${Number(course.credits) === 1 ? '' : 's'}</p>${pathReasonHtml(path)}${missing ? `<span class="course-missing">Needs: ${esc(missing)}</span>` : ''}<em>${esc(path.label)}</em><span class="auto-place-label">${path.eligible && path.scheduleFit ? 'Auto-place →' : 'Check placement →'}</span></span>
+      </button>
+      <div class="course-card-actions"><span class="grade-chip">Grades ${esc(course.eligible_grades)}</span><button type="button" data-course-details="${esc(course.course_number)}" aria-label="View details and manual placement for ${esc(course.course_name)}">Details</button></div>
+    </article>`;
   }).join('') : '<div class="course-empty">No courses match this view. Try Eligible now or All grade courses to broaden the list.</div>';
   const gradeText = targetGrade ? `Grade ${targetGrade}` : 'all four grades';
   $('#catalog-guidance').textContent = query
@@ -395,6 +398,71 @@ function friendlyFailure(result, course) {
   showMessage(title, `<p><strong>${esc(course.course_name)}</strong> was not added. The existing plan was left unchanged.</p>${errors.length ? `<ul>${errors.map(error => `<li>${esc(error)}</li>`).join('')}</ul>` : '<p>Review the published prerequisite and try another course or placement.</p>'}`);
 }
 
+function requestFromCandidate(candidate, overrides = {}) {
+  const request = {
+    grade: candidate.grade,
+    expectedGrade: overrides.expectedGrade || 'B',
+    status: state.profile.evaluationMode === 'earned' ? 'completed' : 'planned',
+    passed: true,
+    confirmed: candidate.format !== 'off-grid',
+    ...overrides,
+  };
+  if (candidate.format !== 'off-grid') {
+    request.block = candidate.block;
+    request.format = candidate.format;
+    request.periods = [...candidate.periods];
+    request.startMP = candidate.periods[0];
+    if (candidate.format === 'ab') request.cycle = candidate.cycles[0];
+  }
+  return request;
+}
+
+function placementText(record) {
+  if (record.format === 'off-grid') return `Grade ${record.grade}, off-grid`;
+  const periods = record.periods.map(mp => `MP${mp}`).join('–');
+  return `Grade ${record.grade}, Block ${record.block}, ${periods}${record.format === 'ab' ? `, ${record.cycles[0]} days` : ''}`;
+}
+
+function preferredCatalogGrade(course) {
+  const filtered = ACTIVE_GRADE || ($('#grade-filter').value !== 'all' ? Number($('#grade-filter').value) : null);
+  return filtered && eligibleGrades(course).includes(filtered) ? filtered : null;
+}
+
+function explainNoAutoPlacement(course, grades) {
+  const rows = grades.map(grade => ({ grade, path: pathwayStatus(course, grade, recommendationContext(grade)) }));
+  const prerequisite = rows.find(row => !row.path.eligible)?.path.prerequisite?.missing || [];
+  const eligibleButFull = rows.some(row => row.path.eligible && !row.path.scheduleFit);
+  const title = prerequisite.length ? 'A prerequisite is not yet satisfied.' : eligibleButFull ? 'No valid schedule space is open.' : 'This course cannot be auto-placed.';
+  const guidance = prerequisite.length
+    ? `<ul>${prerequisite.slice(0, 4).map(item => `<li>${esc(item.label)}</li>`).join('')}</ul>`
+    : '<p>Try moving another course, choose a different grade, or use Details for a manual placement.</p>';
+  showMessage(title, `<p><strong>${esc(course.course_name)}</strong> was not added. The existing plan was left unchanged.</p>${guidance}`);
+}
+
+function autoPlaceCourse(course, requestedGrade = null) {
+  if (!course) return null;
+  if (allRecords().some(record => String(record.courseCode) === String(course.course_number))) {
+    showMessage('This course is already planned.', `<p><strong>${esc(course.course_name)}</strong> already appears in the four-year plan. Select its schedule tile to move or remove it.</p>`);
+    return null;
+  }
+  const allowed = eligibleGrades(course);
+  const grades = requestedGrade ? [Number(requestedGrade)] : (preferredCatalogGrade(course) ? [preferredCatalogGrade(course)] : allowed);
+  const snapshot = state.planner.snapshot();
+  let choice = null;
+  for (const grade of grades) {
+    if (!allowed.includes(grade)) continue;
+    choice = findAutoPlacement(snapshot.plan, state.catalog, course.course_number, academicRecord(), { grade });
+    if (choice) break;
+  }
+  if (!choice) { explainNoAutoPlacement(course, grades); return null; }
+  const request = requestFromCandidate(choice.placement.candidate);
+  const result = state.planner.addCourse(course.course_number, request);
+  if (!result.ok) { friendlyFailure(result, course); return null; }
+  persist(); renderAll();
+  toast(`${course.course_name} auto-placed: ${placementText(result.record)}.`);
+  return result;
+}
+
 function confirmPlacement() {
   const request = placementRequest();
   let result;
@@ -412,13 +480,143 @@ function confirmPlacement() {
   renderAll();
 }
 
+let dragState = null;
+
+function dropTargetFrom(node) {
+  return {
+    grade: Number(node.dataset.dropGrade),
+    block: Number(node.dataset.dropBlock),
+    mp: Number(node.dataset.dropMp),
+    cycle: node.dataset.dropCycle,
+  };
+}
+
+function dropRequestFor(course, target, existing = null) {
+  let variants = placementVariants(course).filter(variant => variant.format !== 'off-grid' && variant.periods.includes(target.mp));
+  if (existing) {
+    const sameFormat = variants.filter(variant => variant.format === existing.format);
+    if (sameFormat.length) variants = sameFormat;
+  }
+  // When a course permits either semester-daily or full-year A/B, a direct
+  // drop defaults to the smaller daily footprint. The manual Details dialog
+  // remains available when the student intentionally wants the A/B version.
+  variants.sort((a, b) => a.periods.length - b.periods.length || a.periods[0] - b.periods[0]);
+  const variant = variants[0];
+  if (!variant) throw new RangeError(`This course cannot run in MP${target.mp}.`);
+  const request = {
+    grade: target.grade,
+    block: target.block,
+    format: variant.format,
+    periods: [...variant.periods],
+    startMP: variant.periods[0],
+    expectedGrade: existing?.expectedGrade || 'B',
+    status: existing?.status || (state.profile.evaluationMode === 'earned' ? 'completed' : 'planned'),
+    passed: existing?.passed ?? true,
+  };
+  if (variant.format === 'ab') request.cycle = target.cycle;
+  return request;
+}
+
+function previewDrop(targetNode) {
+  if (!dragState) return { ok: false, errors: ['Choose a course first.'] };
+  const snapshot = state.planner.snapshot();
+  const existing = dragState.kind === 'record' ? snapshot.plan.placements.find(row => row.id === dragState.id) : null;
+  const course = courseByCode(existing?.courseCode || dragState.code);
+  if (!course) return { ok: false, errors: ['The dragged course could not be found.'] };
+  if (!existing && allRecords().some(record => String(record.courseCode) === String(course.course_number))) {
+    return { ok: false, course, errors: ['This course is already included in the plan.'] };
+  }
+  let request;
+  try { request = dropRequestFor(course, dropTargetFrom(targetNode), existing); }
+  catch (error) { return { ok: false, course, errors: [error.message] }; }
+  const preview = createComprehensivePlanner({
+    catalog: state.catalog,
+    requirements: state.requirements,
+    plan: snapshot.plan,
+    academicRecord: academicRecord(),
+    graduationProfile: graduationProfile(),
+  });
+  const result = existing ? preview.moveCourse(existing.id, request) : preview.addCourse(course.course_number, request);
+  return { ...result, course, request, existing };
+}
+
+function clearDropFeedback() {
+  $$('.grid-cell.drop-valid, .grid-cell.drop-invalid, .grid-cell.drop-active').forEach(node => node.classList.remove('drop-valid', 'drop-invalid', 'drop-active'));
+}
+
+function setDropStatus(message) {
+  const node = $('#drop-status');
+  if (node) node.textContent = message;
+}
+
+function dragStart(event) {
+  const tile = event.target.closest('[data-record]');
+  const card = event.target.closest('[data-drag-course]');
+  if (!tile && !card) return;
+  dragState = tile ? { kind: 'record', id: tile.dataset.record } : { kind: 'course', code: card.dataset.dragCourse };
+  event.dataTransfer.effectAllowed = tile ? 'move' : 'copy';
+  event.dataTransfer.setData('text/plain', tile ? tile.dataset.record : card.dataset.dragCourse);
+  document.body.classList.add('is-dragging-course');
+  const label = tile?.querySelector('strong')?.textContent || courseByCode(card?.dataset.dragCourse)?.course_name || 'Course';
+  setDropStatus(`${label} selected. Drop it on an exact grade, block, marking-period, and A/B row.`);
+}
+
+function dragOver(event) {
+  const zone = event.target.closest('[data-drop-zone]');
+  if (!zone || !dragState) return;
+  event.preventDefault();
+  clearDropFeedback();
+  const preview = previewDrop(zone);
+  zone.classList.add('drop-active', preview.ok ? 'drop-valid' : 'drop-invalid');
+  event.dataTransfer.dropEffect = preview.ok ? (dragState.kind === 'record' ? 'move' : 'copy') : 'none';
+  const target = dropTargetFrom(zone);
+  const label = `Grade ${target.grade}, Block ${target.block}, MP${target.mp}, ${target.cycle} row`;
+  setDropStatus(preview.ok ? `Valid drop: ${label}.` : `Invalid drop at ${label}: ${(preview.errors || ['placement unavailable'])[0]}`);
+}
+
+function dragLeave(event) {
+  const zone = event.target.closest('[data-drop-zone]');
+  if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('drop-valid', 'drop-invalid', 'drop-active');
+}
+
+function dropCourse(event) {
+  const zone = event.target.closest('[data-drop-zone]');
+  if (!zone || !dragState) return;
+  event.preventDefault();
+  const preview = previewDrop(zone);
+  clearDropFeedback();
+  if (!preview.ok) {
+    const errors = [...new Set((preview.errors || []).map(String))];
+    showMessage('That drop is not valid.', `<p><strong>${esc(preview.course?.course_name || 'The course')}</strong> was not changed. The existing plan was left unchanged.</p><ul>${errors.map(error => `<li>${esc(error)}</li>`).join('')}</ul>`);
+    finishDrag();
+    return;
+  }
+  const result = preview.existing
+    ? state.planner.moveCourse(preview.existing.id, preview.request)
+    : state.planner.addCourse(preview.course.course_number, preview.request);
+  if (!result.ok) { friendlyFailure(result, preview.course); finishDrag(); return; }
+  persist(); renderAll();
+  toast(`${preview.course.course_name} ${preview.existing ? 'moved to' : 'placed in'} ${placementText(result.record)}.`);
+  finishDrag();
+}
+
+function finishDrag() {
+  dragState = null;
+  clearDropFeedback();
+  document.body.classList.remove('is-dragging-course');
+  setDropStatus('Drag courses to exact schedule cells, or use Auto-place and Details without dragging.');
+}
+
 function scheduleGrid(year, records) {
   let background = '';
   for (let block = 1; block <= 4; block++) {
     const row = (block - 1) * 2 + 1;
     background += `<div class="block-label" style="grid-column:1;grid-row:${row}/span 2"><span>Block</span><b>${block}</b></div>`;
     for (let cycleIndex = 0; cycleIndex < 2; cycleIndex++) {
-      for (let mp = 1; mp <= 4; mp++) background += `<div class="grid-cell ${cycleIndex ? 'cycle-b' : ''}" style="grid-column:${mp + 1};grid-row:${row + cycleIndex}"></div>`;
+      for (let mp = 1; mp <= 4; mp++) {
+        const cycle = cycleIndex ? 'B' : 'A';
+        background += `<div class="grid-cell ${cycleIndex ? 'cycle-b' : ''}" data-drop-zone data-drop-grade="${year}" data-drop-block="${block}" data-drop-mp="${mp}" data-drop-cycle="${cycle}" aria-label="Grade ${year}, Block ${block}, MP${mp}, ${cycle}-day drop target" style="grid-column:${mp + 1};grid-row:${row + cycleIndex}"></div>`;
+      }
     }
   }
   const tiles = records.map(record => {
@@ -426,7 +624,7 @@ function scheduleGrid(year, records) {
     const start = Math.min(...record.periods);
     const row = (record.block - 1) * 2 + 1 + (record.format === 'ab' && record.cycles[0] === 'B' ? 1 : 0);
     const rowSpan = record.format === 'daily' ? 2 : 1;
-    return `<button type="button" class="course-tile ${record.format === 'ab' ? 'ab' : ''}" data-record="${esc(record.id)}" title="Edit ${esc(course.course_name)}" style="grid-column:${start + 1}/span ${record.periods.length};grid-row:${row}/span ${rowSpan}"><small>#${esc(record.courseCode)} · ${record.format === 'ab' ? `${record.cycles[0]} days` : 'daily'}</small><strong>${esc(course.course_name)}</strong></button>`;
+    return `<button type="button" class="course-tile ${record.format === 'ab' ? 'ab' : ''}" data-record="${esc(record.id)}" draggable="true" title="Drag to move or select to edit ${esc(course.course_name)}" style="grid-column:${start + 1}/span ${record.periods.length};grid-row:${row}/span ${rowSpan}"><small>#${esc(record.courseCode)} · ${record.format === 'ab' ? `${record.cycles[0]} days` : 'daily'}</small><strong>${esc(course.course_name)}</strong></button>`;
   }).join('');
   return `<div class="mp-header"><span>MP1</span><span>MP2</span><span>MP3</span><span>MP4</span></div><div class="schedule-grid">${background}${records.length ? tiles : '<div class="empty-year">Choose courses from the library to begin this year.</div>'}</div>`;
 }
@@ -517,7 +715,7 @@ function toast(message) {
 
 function safeExport() {
   const snapshot = state.planner.snapshot();
-  return { schemaVersion: '0.9.0', shareVersion: SHARE_VERSION, savedAt: new Date().toISOString(), profile: { ...state.profile }, plan: snapshot.plan, evaluation: state.planner.evaluate() };
+  return { schemaVersion: '1.1.0', shareVersion: SHARE_VERSION, savedAt: new Date().toISOString(), profile: { ...state.profile }, plan: snapshot.plan, evaluation: state.planner.evaluate() };
 }
 function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile: state.profile, plan: state.planner.snapshot().plan })); } catch {} }
 function restore() {
@@ -667,7 +865,13 @@ function bindEvents() {
   $('#department-filter').addEventListener('change', renderCatalog);
   $('#grade-filter').addEventListener('change', renderCatalog);
   $('#pathway-filter').addEventListener('change', renderCatalog);
-  $('#course-results').addEventListener('click', event => { const button = event.target.closest('[data-course]'); if (button) openCourseDialog(courseByCode(button.dataset.course)); });
+  $('#course-results').addEventListener('click', event => {
+    const details = event.target.closest('[data-course-details]');
+    const auto = event.target.closest('[data-course]');
+    if (details) openCourseDialog(courseByCode(details.dataset.courseDetails));
+    else if (auto) autoPlaceCourse(courseByCode(auto.dataset.course));
+  });
+  $('#course-results').addEventListener('dragstart', dragStart);
   // Do not rebuild the select on change: doing so resets a user's MP3–MP4
   // selection to the first (MP1–MP2) option before placement is submitted.
   $('#placement-variant').addEventListener('change', syncDialogVariantFields);
@@ -675,6 +879,11 @@ function bindEvents() {
   $('#confirm-placement').addEventListener('click', confirmPlacement);
   $('#remove-course-dialog').addEventListener('click', () => { const recordId = state.editingId; $('#course-dialog').close(); state.editingId = null; if (recordId) removeRecord(recordId); });
   $('#year-board').addEventListener('click', event => { const tile = event.target.closest('[data-record]'); if (!tile) return; const record = state.planner.snapshot().plan.placements.find(item => item.id === tile.dataset.record); if (record) openCourseDialog(courseByCode(record.courseCode), record); });
+  $('#year-board').addEventListener('dragstart', dragStart);
+  $('#year-board').addEventListener('dragover', dragOver);
+  $('#year-board').addEventListener('dragleave', dragLeave);
+  $('#year-board').addEventListener('drop', dropCourse);
+  document.addEventListener('dragend', finishDrag);
   $('#off-grid-list').addEventListener('click', event => { const button = event.target.closest('[data-remove-record]'); if (button) removeRecord(button.dataset.removeRecord); });
   $('#message-close').addEventListener('click', () => $('#message-dialog').close());
   $('#track-select').addEventListener('change', event => { state.profile.diplomaTrack = event.target.value; rebuildWithProfile(); });
@@ -705,7 +914,7 @@ function bindEvents() {
 async function init() {
   try {
     await loadData(); populateDepartments(); configurePage(); restore(); bindEvents(); renderAll();
-    window.PlannerApp = { state, renderAll, openCourseDialog, autoAdd, loadStarter, safeExport, buildPdfSheet, saveNamedPlan, loadNamedPlan };
+    window.PlannerApp = { state, renderAll, openCourseDialog, autoPlaceCourse, autoAdd, loadStarter, safeExport, buildPdfSheet, saveNamedPlan, loadNamedPlan, previewDrop };
   } catch (error) {
     document.body.innerHTML = `<main style="padding:4rem;color:#fff;background:#111;min-height:100vh;font-family:system-ui"><h1>Planner could not start.</h1><p>${esc(error.message)}</p><p>Serve this folder through a local or hosted web server so the curriculum files can load.</p></main>`;
     console.error(error);

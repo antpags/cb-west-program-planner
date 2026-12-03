@@ -53,8 +53,6 @@ def main():
         page.fill("#course-search", "")
         page.locator("#pathway-filter").select_option("recommended")
         page.locator('[data-course="9000"]').click()
-        assert "recommendation check" in page.locator("#dialog-recommendation").inner_text().lower()
-        page.locator("#confirm-placement").click()
         page.wait_for_timeout(250)
         assert page.locator('[data-course="9000"]').count() == 0
         assert page.locator(".course-tile").count() == 1
