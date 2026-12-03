@@ -1,4 +1,4 @@
-CB West Comprehensive Four-Year Planner v1.0.0
+CB West Comprehensive Four-Year Planner v1.0.1
 Verification date: 2026-12-03
 
 Preservation and static-integrity checks
@@ -6,11 +6,28 @@ Preservation and static-integrity checks
 - Graduation requirement total: PASS (27.25 credits)
 - Curriculum and requirement JSON parse: PASS
 - Unique DOM IDs on all six entry pages: PASS
-- v1.0.0 interface labels on all six entry pages: PASS
+- v1.0.1 interface labels on all six entry pages: PASS
 - Placement, prerequisite, graduation, and adapter engine modules: syntax PASS
 - Separate Mathematics Pathways website: not included and not modified
 
+Course Library layout and scrolling checks
+- Mac-style shortcut badge removed from every entry page: PASS
+- Windows Ctrl+K search focus shortcut: PASS
+- All-grade catalog renders all 219 course cards: PASS
+- Final catalog card reachable with the page scrollbar: PASS
+- Course-results nested scrolling removed: PASS
+- Catalog panel clipping and maximum-height trap removed: PASS
+- Compact tool area sticks only on sufficiently tall desktop viewports: PASS
+- Short-laptop layout uses normal document flow: PASS
+- Smart Match Summary remains within the compact layout threshold: PASS
+- Search and filter controls meet tested minimum heights: PASS
+- Responsive result grid at desktop, zoom-width, tablet, and mobile sizes: PASS
+- Page-level horizontal overflow at tested widths: none
+- Course selection by keyboard opens the placement dialog: PASS
+- Search and department filtering: PASS
+
 Smart recommendation checks
+- Five recommendation views preserved: PASS
 - Best matches is narrower than the full grade catalog: PASS
 - Recommendation summary displays curated matches, eligible courses, sequence options, and planning focus: PASS
 - Annual core and Grade 9 required-course priorities: PASS
@@ -37,18 +54,19 @@ Browser regression
 - Existing browser smoke suite: PASS
 - Focused semester-placement suite: PASS in Chromium and Microsoft Edge
 - v0.9 page, persistence, saved-plan, search, and PDF compatibility suite: PASS
-- New v1.0 smart-recommendation suite: PASS
+- v1.0 smart-recommendation suite: PASS
+- v1.0.1 Course Library layout suite: PASS
 - Named plan save, clear, reopen, and cross-page continuation: PASS
 - Export PDF invokes print/PDF rather than JSON download: PASS
 - Console and page errors: 0
 
 Responsive and accessibility regression
-- Desktop and mobile planner views: PASS
-- Page-level horizontal overflow at tested widths: none
+- Viewports: 1440x900, 1280x650, 960x800, 768x1024, and 390x844: PASS
 - Buttons and form controls have accessible names: PASS
 - Images have alt attributes: PASS
 - Skip link is the first keyboard focus target: PASS
 - Accessibility semantics and keyboard checks on all six pages: PASS
+- Visual QA screenshots included for desktop, laptop, tablet, and mobile: PASS
 
 PDF verification
 - Representative starter-plan PDF generated in headless Chromium: PASS
@@ -65,4 +83,5 @@ Primary test files
 - tests/browser_v090_experience.py
 - tests/browser_smart_recommendations.py
 - tests/browser_accessibility.py
+- tests/browser_course_library_layout.py
 - tests/browser_pdf_visual.py

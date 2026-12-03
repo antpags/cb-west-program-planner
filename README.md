@@ -1,6 +1,15 @@
-# CB West Comprehensive Four-Year Planner v1.0.0
+# CB West Comprehensive Four-Year Planner v1.0.1
 
-A deployable, browser-based planner for the CB West Class of 2031. This release keeps the verified placement, prerequisite, credit, graduation, saved-plan, and PDF features from v0.9.0 while replacing basic course narrowing with explainable, plan-aware recommendations.
+A deployable, browser-based planner for the CB West Class of 2031. This release keeps the verified placement, prerequisite, credit, graduation, saved-plan, PDF, and five-view recommendation features from v1.0.0 while repairing the Course Library layout and scrolling experience.
+
+## v1.0.1 Course Library update
+
+- Removes the Mac-style `⌘ K` badge from the search field. The functional `Ctrl+K` shortcut remains available for Windows keyboard users.
+- Replaces the short nested results scroller with the page's natural scrollbar, so every matching course—including the final catalog entry—can be reached normally.
+- Renders all 219 matches in **All grade courses** instead of stopping after the first 120.
+- Keeps only the compact library tools sticky on sufficiently tall desktop viewports; short laptops, browser-zoom widths, tablets, and phones use normal page flow.
+- Expands and rebalances search and filter controls, compacts the Smart Match Summary, and uses a two-column result grid at tablet/zoom widths and one column on phones.
+- Preserves visible keyboard focus, semantic labels, course-dialog keyboard activation, filtering, prerequisite explanations, and course placement behavior.
 
 ## Start locally
 
@@ -106,6 +115,7 @@ python3 tests/browser_semester_regression.py
 python3 tests/browser_v090_experience.py
 python3 tests/browser_smart_recommendations.py
 python3 tests/browser_accessibility.py
+python3 tests/browser_course_library_layout.py
 python3 tests/browser_pdf_visual.py
 ```
 

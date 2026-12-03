@@ -275,15 +275,16 @@ function renderCatalog() {
   }
   matching.sort((a, b) => b.path.score - a.path.score || a.course.department.localeCompare(b.course.department) || a.course.course_name.localeCompare(b.course.course_name));
   $('#catalog-count').textContent = matching.length;
-  const maxVisible = pathway === 'recommended' && !query ? 36 : 120;
-  const visible = matching.slice(0, maxVisible);
+  // Render every matching course. The Course Library now uses the page's natural
+  // scroll instead of a capped, nested scroll region, so bottom entries remain reachable.
+  const visible = matching;
   $('#course-results').innerHTML = visible.length ? visible.map(({ course, path }) => {
     const missing = !path.eligible && path.prerequisite?.missing?.length ? truncate(path.prerequisite.missing[0].label, 92) : '';
     return `<button class="course-card ${path.eligible && path.scheduleFit ? '' : 'course-card-blocked'} ${path.mustPlan ? 'course-card-priority' : ''}" type="button" data-course="${esc(course.course_number)}">
       <div><small>${esc(course.department)}${isAvailableAtWest(course) ? '' : ' · NOT AVAILABLE AT WEST'}</small><strong>${esc(course.course_name)}</strong><p>#${esc(course.course_number)} · ${esc(course.duration_label)} · ${fmt(course.credits)} credit${Number(course.credits) === 1 ? '' : 's'}</p>${pathReasonHtml(path)}${missing ? `<span class="course-missing">Needs: ${esc(missing)}</span>` : ''}<em>${esc(path.label)}</em></div>
       <span>${esc(course.eligible_grades)}</span>
     </button>`;
-  }).join('') + (matching.length > visible.length ? `<p class="course-empty">Showing the first ${visible.length} results. Refine the search to narrow ${matching.length} matches.</p>` : '') : '<div class="course-empty">No courses match this view. Try Eligible now or All grade courses to broaden the list.</div>';
+  }).join('') : '<div class="course-empty">No courses match this view. Try Eligible now or All grade courses to broaden the list.</div>';
   const gradeText = targetGrade ? `Grade ${targetGrade}` : 'all four grades';
   $('#catalog-guidance').textContent = query
     ? `Search results across ${gradeText}; each card explains eligibility and plan fit.`

@@ -33,3 +33,119 @@
 @media(max-width:1200px){.recommendation-insights{grid-template-columns:1fr 1fr}.recommendation-insights>div:nth-child(2){border-right:0}.recommendation-insights>div:nth-child(3){grid-column:1/-1;border-top:1px solid var(--line)}}
 @media(max-width:900px){.recommendation-insights{grid-template-columns:repeat(3,1fr)}.recommendation-insights>div:nth-child(2){border-right:1px solid var(--line)}.recommendation-insights>div:nth-child(3){grid-column:auto;border-top:0}}
 @media(max-width:600px){.recommendation-insights{grid-template-columns:1fr 1fr}.recommendation-insights>div:nth-child(2){border-right:0}.recommendation-insights>div:nth-child(3){grid-column:1/-1;border-top:1px solid var(--line)}}
+
+/* v1.0.1 responsive Course Library
+   The results participate in the document's natural scroll. Only the compact
+   tools area may stick on tall desktop viewports, so no course card is trapped
+   in a short nested scroller. */
+.planner-shell{
+  width:min(1640px,calc(100% - 32px));
+  grid-template-columns:minmax(360px,400px) minmax(0,1fr);
+  gap:1.5rem;
+}
+.catalog-panel{
+  position:relative;
+  top:auto;
+  max-height:none;
+  overflow:visible;
+  display:block;
+  align-self:start;
+}
+.catalog-tools{
+  position:relative;
+  z-index:4;
+  padding-top:.05rem;
+  border-radius:var(--radius) var(--radius) 0 0;
+  background:#141412;
+}
+.panel-heading{padding:1.1rem 1.15rem .7rem}
+.panel-heading h2{font-size:1.8rem;line-height:1.05}
+.search-field{margin:0 1rem .55rem;min-height:46px;padding:0 .8rem}
+.search-field input{min-height:42px}
+.filter-grid{padding:0 1rem .55rem;gap:.55rem}
+.filter-grid select{min-height:42px}
+.catalog-guidance{padding:.05rem 1rem .55rem;font-size:.64rem}
+.recommendation-insights{
+  margin:0 1rem .6rem;
+  padding:.55rem .6rem;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0;
+}
+.recommendation-insights>div{padding:.3rem .45rem}
+.recommendation-insights strong{font-size:1.15rem}
+.recommendation-insights span,.recommendation-insights small{font-size:.45rem;line-height:1.3}
+.recommendation-insights p{
+  padding:.45rem .45rem 0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:.15rem .4rem;
+  font-size:.55rem;
+}
+.recommendation-insights p b{margin:0;flex:0 0 auto}
+.course-results{
+  max-height:none;
+  overflow:visible;
+  padding:.25rem .75rem 1rem;
+}
+.course-card{padding:.9rem .85rem}
+.course-card:focus-visible{
+  outline:3px solid rgba(244,205,98,.75);
+  outline-offset:2px;
+}
+
+@media (min-width:1101px) and (min-height:720px){
+  .catalog-tools{
+    position:sticky;
+    top:138px;
+    box-shadow:0 12px 18px rgba(13,13,12,.88);
+  }
+}
+
+@media(max-width:1280px) and (min-width:1101px){
+  .planner-shell{grid-template-columns:350px minmax(0,1fr);gap:1rem}
+}
+
+@media(max-width:1100px){
+  .planner-shell{display:block}
+  .catalog-panel{margin-bottom:1.25rem}
+  .catalog-tools{position:relative;top:auto;box-shadow:none}
+  .course-results{
+    padding:.55rem 1rem 1rem;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.65rem;
+  }
+  .course-card{
+    height:100%;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:rgba(255,255,255,.012);
+  }
+  .course-card:hover,.course-card:focus-visible{transform:translateY(-2px)}
+  .recommendation-insights{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .recommendation-insights>div:nth-child(2){border-right:1px solid var(--line)}
+  .recommendation-insights>div:nth-child(3){grid-column:auto;border-top:0;border-right:0}
+}
+
+@media(max-width:700px){
+  .planner-shell{width:min(100% - 16px,1640px);padding-top:1rem}
+  .course-results{grid-template-columns:1fr;padding:.45rem .65rem .85rem}
+  .panel-heading{padding:1rem 1rem .65rem}
+  .panel-heading h2{font-size:1.7rem}
+  .recommendation-insights{margin-inline:.75rem}
+}
+
+@media(max-width:480px){
+  .filter-grid{grid-template-columns:1fr}
+  .pathway-filter-wrap{grid-column:auto}
+  .recommendation-insights{grid-template-columns:repeat(3,minmax(0,1fr));padding:.45rem}
+  .recommendation-insights>div{padding:.25rem .3rem}
+  .recommendation-insights strong{font-size:1rem}
+  .recommendation-insights p{font-size:.53rem}
+}
+
+/* Keep the recommendation overview informative without allowing it to crowd out results. */
+.recommendation-insights{padding:.45rem .5rem;margin-bottom:.5rem}
+.recommendation-insights>div{padding:.22rem .35rem}
+.recommendation-insights strong{font-size:1.08rem}
+.recommendation-insights p{padding:.35rem .35rem 0;font-size:.52rem;line-height:1.35;gap:.1rem .3rem}
